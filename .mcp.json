@@ -2,8 +2,7 @@
   "mcpServers": {
     "qorechain": {
       "command": "npx",
-      "args": ["-y", "@qorechain/mcp"],
-      "env": { "QORE_NETWORK": "testnet" }
+      "args": ["-y", "@qorechain/mcp", "--network", "testnet"]
     }
   }
 }
