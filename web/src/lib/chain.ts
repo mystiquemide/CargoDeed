@@ -79,22 +79,26 @@ export async function eventsOf(key: ContractKey, id?: number): Promise<DeedEvent
     .sort((a, b) => (a.block < b.block ? -1 : a.block > b.block ? 1 : 0));
 }
 
-export async function readDeed(key: ContractKey, id: number): Promise<DeedView | null> {
+async function readShipment(key: ContractKey, id: number): Promise<Shipment | null> {
   const c = CONTRACTS[key];
-  const [carrier, holder, surrendered] = await client.readContract({ address: c.address, abi: DEED_ABI, functionName: "deeds", args: [BigInt(id)] });
-  if (holder === ZERO) return null;
-  const [buyer, price, expires] = await client.readContract({ address: c.address, abi: DEED_ABI, functionName: "offers", args: [BigInt(id)] });
-
-  let shipment: Shipment | null = null;
   if (c.title === "evm") {
     const r = await client.readContract({ address: c.address, abi: DEED_ABI, functionName: "record", args: [BigInt(id)] });
-    shipment = { ...r, docsHash: r.docsHash.slice(2), issuedAt: Number(r.issuedAt) };
-  } else {
-    const d = await nativeQuery<{ bl_number: string; container: string; goods: string; quantity: string; port_load: string; port_discharge: string; docs_hash: string }>({ deed: { id } });
-    if (d) {
-      shipment = { blNumber: d.bl_number, container: d.container, goods: d.goods, quantity: d.quantity, portLoad: d.port_load, portDischarge: d.port_discharge, docsHash: d.docs_hash };
-    }
+    return { ...r, docsHash: r.docsHash.slice(2), issuedAt: Number(r.issuedAt) };
   }
+  const d = await nativeQuery<{ bl_number: string; container: string; goods: string; quantity: string; port_load: string; port_discharge: string; docs_hash: string }>({ deed: { id } });
+  return d ? { blNumber: d.bl_number, container: d.container, goods: d.goods, quantity: d.quantity, portLoad: d.port_load, portDischarge: d.port_discharge, docsHash: d.docs_hash } : null;
+}
+
+/** Reads a deed. All reads run in parallel; pass withEvents = false when the history isn't shown. */
+export async function readDeed(key: ContractKey, id: number, withEvents = true): Promise<DeedView | null> {
+  const c = CONTRACTS[key];
+  const [[carrier, holder, surrendered], [buyer, price, expires], shipment, events] = await Promise.all([
+    client.readContract({ address: c.address, abi: DEED_ABI, functionName: "deeds", args: [BigInt(id)] }),
+    client.readContract({ address: c.address, abi: DEED_ABI, functionName: "offers", args: [BigInt(id)] }),
+    readShipment(key, id).catch(() => null),
+    withEvents ? eventsOf(key, id) : Promise.resolve([] as DeedEvent[]),
+  ]);
+  if (holder === ZERO) return null;
 
   return {
     contract: key,
@@ -104,7 +108,7 @@ export async function readDeed(key: ContractKey, id: number): Promise<DeedView |
     surrendered,
     offer: buyer === ZERO ? null : { buyer, price, expires: Number(expires) },
     shipment,
-    events: await eventsOf(key, id),
+    events,
   };
 }
 

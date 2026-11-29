@@ -133,7 +133,7 @@ function RecentDeeds({ contract, onPick }: { contract: ContractKey; onPick: (id:
     queryFn: async () => {
       const n = await deedCount(contract);
       const ids = Array.from({ length: Math.min(n, 12) }, (_, i) => n - i);
-      return (await Promise.all(ids.map((id) => readDeed(contract, id)))).filter((d): d is DeedView => d !== null);
+      return (await Promise.all(ids.map((id) => readDeed(contract, id, false)))).filter((d): d is DeedView => d !== null);
     },
   });
 

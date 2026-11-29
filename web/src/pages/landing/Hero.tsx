@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
 import { ArrowLeftRight, ArrowRight, Check, Copy, FileSignature, Layers, PackageCheck, ShieldCheck, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -63,12 +62,7 @@ function Console({ data, isLoading, isError, retry }: { data?: { deed: DeedView 
   const d = data?.deed;
   const settle = d?.events.find((e) => e.kind === "Settled");
   return (
-    <motion.div
-      className="console"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div className="console rise" style={{ animationDelay: "0.2s" }}>
       <div className="console-bar">
         <div className="console-dots">
           <i />
@@ -173,28 +167,24 @@ function Console({ data, isLoading, isError, retry }: { data?: { deed: DeedView 
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
 export function Hero() {
   const q = useHeroData();
   const refused = RUNS.reduce((n, r) => n + Object.keys(r.steps.find((s) => s.step === "attacks")?.results ?? {}).length, 0);
-  const fade = (delay: number) => ({
-    initial: { opacity: 0, y: 12 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] as const },
-  });
+  const fade = (delay: number) => ({ style: { animationDelay: `${delay}s` } });
 
   return (
     <section className="lp-hero">
       <div className="wrap">
-        <motion.h1 {...fade(0)}>The bill of lading a quantum computer can't forge</motion.h1>
-        <motion.p className="lp-sub" {...fade(0.06)}>
+        <h1 className="rise" {...fade(0)}>The bill of lading a quantum computer can't forge</h1>
+        <p className="lp-sub rise" {...fade(0.06)}>
           One deed per shipment on QoreChain. Only an ML-DSA-87 signature can issue, sell or surrender it, and the buyer's payment and the title move in the same
           transaction.
-        </motion.p>
-        <motion.ul className="lp-checks" {...fade(0.1)}>
+        </p>
+        <ul className="lp-checks rise" {...fade(0.1)}>
           <li>
             <Check size={16} /> Signed with ML-DSA-87
           </li>
@@ -204,17 +194,17 @@ export function Hero() {
           <li>
             <Check size={16} /> Documents sealed with ML-KEM-1024
           </li>
-        </motion.ul>
-        <motion.div className="lp-cta" {...fade(0.14)}>
-          <Link to="/explorer" className="btn btn-primary">
-            Explore live deeds <ArrowRight size={16} />
+        </ul>
+        <div className="lp-cta rise" {...fade(0.14)}>
+          <Link to={q.data?.deed ? `/explorer?c=ledger&id=${q.data.deed.id}` : "/explorer"} className="btn btn-primary">
+            Open the latest deed <ArrowRight size={16} />
           </Link>
           <CopyCommand />
-        </motion.div>
-        <motion.p className="lp-proof" {...fade(0.18)}>
+        </div>
+        <p className="lp-proof rise" {...fade(0.18)}>
           <b>{q.data ? q.data.deeds : "..."}</b> deeds on the testnet, <b>{refused}</b> attacks refused, latest block{" "}
           <b className="mono">{q.data ? `#${q.data.block.toLocaleString("en-US")}` : "..."}</b>
-        </motion.p>
+        </p>
         <Console data={q.data} isLoading={q.isLoading} isError={q.isError} retry={() => void q.refetch()} />
       </div>
     </section>

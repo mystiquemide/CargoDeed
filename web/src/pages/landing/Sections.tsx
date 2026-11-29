@@ -1,6 +1,8 @@
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, FileLock2, Fingerprint, KeyRound, Layers, Network, ScanSearch, ShieldCheck, Wallet, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { deedCount } from "../../lib/chain";
 import { CONTRACTS, REGISTRY, REPO, evmTx } from "../../lib/config";
 import { ATTACK_LABELS, RUNS, type ProofStep } from "../../lib/proofs";
 import { Reveal, short } from "../../components/ui";
@@ -248,6 +250,7 @@ export function ProductRows() {
   const seal = step("seal");
   const open = step("open");
   const tamper = step("tamper");
+  const houseDeeds = useQuery({ queryKey: ["count", "house"], queryFn: () => deedCount("house") });
   return (
     <section>
       <div className="wrap">
@@ -262,9 +265,15 @@ export function ProductRows() {
               "Writes the title into the Native registry through the CrossVM bridge in that same transaction",
             ]}
             link={
-              <Link className="link" to={`/explorer?c=house`}>
-                Open in the explorer <ArrowRight size={14} />
-              </Link>
+              houseDeeds.data ? (
+                <Link className="link" to="/explorer?c=house">
+                  Open in the explorer <ArrowRight size={14} />
+                </Link>
+              ) : (
+                <span className="muted" style={{ fontSize: 14 }}>
+                  First cross-VM deed lands once governance proposal #56 passes
+                </span>
+              )
             }
             panel={
               <Panel

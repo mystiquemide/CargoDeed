@@ -10,5 +10,6 @@ RUN cd web && pnpm build
 
 FROM nginx:1.27-alpine
 COPY web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY web/nginx-headers.inc /etc/nginx/conf.d/headers.inc
 COPY --from=build /repo/web/dist /usr/share/nginx/html
 EXPOSE 80

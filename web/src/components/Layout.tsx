@@ -10,16 +10,27 @@ const LINKS = [
 ];
 const DOCS = `${REPO}#readme`;
 
+const TITLES: Record<string, string> = {
+  "/": "CargoDeed: the bill of lading a quantum computer can't forge",
+  "/explorer": "Deed explorer · CargoDeed",
+  "/verify": "Verify documents · CargoDeed",
+  "/proof": "Proof on testnet · CargoDeed",
+};
+
 export function Layout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => {
     setOpen(false);
     window.scrollTo(0, 0);
+    document.title = TITLES[pathname.replace(/\/$/, "") || "/"] ?? "Page not found · CargoDeed";
   }, [pathname]);
 
   return (
     <>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <header className="nav">
         <div className="wrap nav-in">
           <Link to="/" className="brand" aria-label="CargoDeed home">
@@ -33,7 +44,7 @@ export function Layout() {
               </NavLink>
             ))}
             <a href={DOCS} target="_blank" rel="noreferrer">
-              Docs
+              README
             </a>
           </nav>
           <div className="nav-right">
@@ -52,7 +63,7 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main>
+      <main id="main" tabIndex={-1}>
         <Outlet />
       </main>
     </>
