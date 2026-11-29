@@ -6,7 +6,7 @@ export function NotFound() {
     <div className="page">
       <div className="wrap" style={{ display: "grid", gap: 16, justifyItems: "start", minHeight: "50vh", alignContent: "center" }}>
         <span className="eyebrow">Not found</span>
-        <h1 className="page-title">There's no page here.</h1>
+        <h1 className="page-title">There's no page here</h1>
         <p className="lead">The address may be mistyped, or the page has moved.</p>
         <Link to="/" className="btn btn-primary">
           Back to CargoDeed <ArrowRight size={17} />

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { deedCount, findByBill, readDeed, registryLive, type DeedEvent, type DeedView } from "../lib/chain";
 import { CONTRACTS, REGISTRY, evmAddress, evmTx, type ContractKey } from "../lib/config";
-import { ChainError, CopyText, ExtLink, Party, Skeleton, StateMessage, amount, short } from "../components/ui";
+import { ChainError, CopyText, ExtLink, Party, SealMark, Skeleton, StateMessage, amount, short } from "../components/ui";
 
 const ORDER: ContractKey[] = ["ledger", "house", "ledgerQor"];
 
@@ -82,6 +82,7 @@ function DeedDetail({ deed }: { deed: DeedView }) {
           </div>
         </div>
         <div className="deed-foot">
+          <SealMark />
           <span>Title kept on the {c.title === "evm" ? "EVM lane" : "Native lane"}</span>
           <span style={{ marginLeft: "auto" }}>
             <ExtLink href={evmAddress(c.address)}>Contract</ExtLink>
@@ -242,7 +243,7 @@ export function Explorer() {
       <div className="wrap">
         <div className="page-head">
           <span className="eyebrow">Deed explorer</span>
-          <h1 className="page-title">Every deed, read straight from the chain.</h1>
+          <h1 className="page-title">Every deed, read straight from the chain</h1>
           <p className="lead">Look up a deed by number or bill of lading. Holder, status, sealed documents and each transaction come from the testnet as you load the page.</p>
         </div>
 

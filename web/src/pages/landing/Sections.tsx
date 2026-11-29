@@ -77,7 +77,7 @@ export function BeforeAfter() {
         <Head
           center
           label="Before and after"
-          title="Same shipment, different title."
+          title="Same shipment, different title"
           sub="A bill of lading is the title to goods at sea. Whoever holds it claims the cargo, and banks lend against it."
         />
         <div className="lp-compare">
@@ -179,13 +179,13 @@ export function ThreeSteps() {
         <Head
           center
           label="How it works"
-          title="Three signatures from ship to shore."
+          title="Three signatures from ship to shore"
           sub="Every line below comes from the latest end-to-end run on the testnet."
         />
         <div className="lp-steps">
           {STEPS.map((s, i) => (
             <Reveal key={s.n} delay={i * 0.06}>
-              <div className="lp-card">
+              <div className={`lp-card${s.n === "02" ? " core" : ""}`}>
                 <Term lines={s.lines} />
                 <span className="lp-num mono">{s.n}</span>
                 <h3>{s.title}</h3>
@@ -251,7 +251,7 @@ export function ProductRows() {
   return (
     <section>
       <div className="wrap">
-        <Head label="What's inside" title="Two lanes, one deed." sub="Payment runs on the EVM lane, title lives on the Native lane, and the documents never touch the chain in the clear." />
+        <Head label="What's inside" title="Two lanes, one deed" sub="Payment runs on the EVM lane, title lives on the Native lane, and the documents never touch the chain in the clear." />
         <div className="lp-rows">
           <Row
             label="EVM lane"
@@ -346,7 +346,7 @@ export function WhatChanges() {
         <div>
           <Head
             label="Refused on chain"
-            title="A stolen classical key moves nothing."
+            title="A stolen classical key moves nothing"
             sub="Each run tries these attacks against the live contract before settling. The contract refuses every one and says why."
           />
           <Reveal>
@@ -437,7 +437,7 @@ export function Numbers() {
   return (
     <section>
       <div className="wrap">
-        <Head label="The problem" title="Title to cargo still runs on paper." sub="And the digital versions being rolled out now are signed with keys that won't survive a quantum computer." />
+        <Head label="The problem" title="Title to cargo still runs on paper" sub="And the digital versions being rolled out now are signed with keys that won't survive a quantum computer." />
         <Reveal>
           <div className="lp-facts">
             {FACTS.map((f) => (
@@ -485,7 +485,7 @@ export function Faq() {
   return (
     <section>
       <div className="wrap" style={{ maxWidth: 820 }}>
-        <Head center label="FAQ" title="Questions judges ask." />
+        <Head center label="FAQ" title="Common questions" />
         <div className="lp-faq">
           {QA.map((x, i) => (
             <div key={x.q} className={open === i ? "on" : ""}>
@@ -509,7 +509,7 @@ export function ClosingCta() {
     <section className="lp-close">
       <div className="wrap">
         <Reveal>
-          <h2>Check every claim on chain.</h2>
+          <h2>Check every claim on chain</h2>
           <p>Open source, Apache-2.0. Contracts, tests, threat model and proof logs are all in the repository.</p>
           <div className="lp-cta">
             <Link to="/explorer" className="btn btn-primary">

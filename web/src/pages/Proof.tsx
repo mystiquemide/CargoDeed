@@ -2,7 +2,7 @@ import { CircleCheck, ExternalLink, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { CONTRACTS, REPO, evmAddress, evmTx } from "../lib/config";
 import { ATTACK_LABELS, RUNS, type ProofStep } from "../lib/proofs";
-import { short } from "../components/ui";
+import { SealMark, short } from "../components/ui";
 
 const STEP_LABEL: Record<string, string> = {
   seal: "Documents sealed to the buyer and exporter (ML-KEM-1024)",
@@ -45,7 +45,7 @@ export function Proof() {
       <div className="wrap">
         <div className="page-head">
           <span className="eyebrow">Proof on testnet</span>
-          <h1 className="page-title">Full shipments, run end to end on chain.</h1>
+          <h1 className="page-title">Full shipments, run end to end on chain</h1>
           <p className="lead">
             Each run issues a deed, seals the documents, locks the payment, tries every attack, settles, checks the documents and surrenders the deed. The log of each run is
             committed to the{" "}
@@ -68,7 +68,10 @@ export function Proof() {
           <div className="grid-2" style={{ alignItems: "start" }}>
             <div className="card">
               <div className="deed-top">
-                <b style={{ fontWeight: 600 }}>Steps</b>
+                <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <b style={{ fontWeight: 600 }}>Steps</b>
+                  <SealMark />
+                </span>
                 <a className="link" href={evmAddress(run.contract)} target="_blank" rel="noreferrer">
                   {contractName(run.contract)} <ExternalLink size={13} />
                 </a>
@@ -111,7 +114,7 @@ export function Proof() {
                   <ShieldCheck size={22} />
                 </div>
                 <div>
-                  <b style={{ fontSize: 26, fontWeight: 650, letterSpacing: "-0.03em" }}>
+                  <b className="proof-count">
                     {refused} of {Object.keys(attacks).length}
                   </b>
                   <div className="muted" style={{ fontSize: 14 }}>

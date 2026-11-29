@@ -1,19 +1,48 @@
-import { motion } from "framer-motion";
 import { ArrowUpRight, Check, CloudOff, Copy, RotateCw } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { formatUnits } from "viem";
 import { PARTIES, evmAddress } from "../lib/config";
 
-export function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+/** Static wrapper. The hero carries the page's only entrance motion. */
+export function Reveal({ children }: { children: ReactNode; delay?: number }) {
+  return <div>{children}</div>;
+}
+
+/** The signature mark: an inked stamp for a title action verified with ML-DSA-87. */
+export function Seal({ size = 104 }: { size?: number }) {
+  const id = useId();
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
+    <svg className="seal" width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="ML-DSA-87 verified on QoreChain">
+      <defs>
+        <path id={id} d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0" />
+      </defs>
+      <circle cx="50" cy="50" r="47" fill="none" strokeWidth="1.5" />
+      <circle cx="50" cy="50" r="31" fill="none" strokeWidth="1" />
+      <text className="seal-ring">
+        <textPath href={`#${id}`} textLength="226">
+          VERIFIED ON QORECHAIN · POST-QUANTUM ·
+        </textPath>
+      </text>
+      <text className="seal-mid" x="50" y="47" textAnchor="middle">
+        ML-DSA
+      </text>
+      <text className="seal-num" x="50" y="62" textAnchor="middle">
+        87
+      </text>
+    </svg>
+  );
+}
+
+export function SealMark() {
+  return (
+    <span className="seal-mark">
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="9" fill="none" strokeWidth="1.25" />
+        <circle cx="10" cy="10" r="6.5" fill="none" strokeWidth="1" />
+        <path d="M7 10.2l2 2 4-4.2" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      ML-DSA-87 verified
+    </span>
   );
 }
 

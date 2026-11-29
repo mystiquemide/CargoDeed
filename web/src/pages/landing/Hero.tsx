@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { client, deedCount, readDeed, type DeedView } from "../../lib/chain";
 import { CONTRACTS } from "../../lib/config";
 import { RUNS } from "../../lib/proofs";
-import { ChainError, Skeleton, amount, short } from "../../components/ui";
+import { ChainError, Party, Seal, Skeleton, amount, short } from "../../components/ui";
 
 const COMMAND = "pnpm deed e2e 250";
 
@@ -106,25 +106,48 @@ function Console({ data, isLoading, isError, retry }: { data?: { deed: DeedView 
                 <span className="cm-title">Deed #{d.id}</span>
                 <span className={`tag ${d.surrendered ? "tag-gray" : "tag-live"}`}>{d.surrendered ? "Surrendered" : "Live title"}</span>
               </div>
-              <div className="cm-grid">
-                <div>
-                  <div className="cm-k">Bill of lading</div>
-                  <div className="cm-v mono">{d.shipment?.blNumber}</div>
-                </div>
-                <div>
-                  <div className="cm-k">Goods</div>
-                  <div className="cm-v">{d.shipment?.goods.replace(/, \d+ bags.*/, "")}</div>
-                </div>
-                <div>
-                  <div className="cm-k">Route</div>
-                  <div className="cm-v">
-                    {d.shipment?.portLoad} to {d.shipment?.portDischarge}
+              <div className="bl-doc">
+                <div className="bl-top">
+                  <div>
+                    <span className="bl-kind">Bill of lading</span>
+                    <span className="bl-no mono">{d.shipment?.blNumber}</span>
                   </div>
+                  <Seal size={96} />
                 </div>
-                <div>
-                  <div className="cm-k">Settled</div>
-                  <div className="cm-v">{settle ? amount(settle.args.price as bigint, 6, "fUSD") : "Open"}</div>
-                </div>
+                <dl className="bl-grid">
+                  <div>
+                    <dt>Issued by</dt>
+                    <dd>
+                      <Party address={d.carrier} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Held by</dt>
+                    <dd>
+                      <Party address={d.holder} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Container</dt>
+                    <dd className="mono">{d.shipment?.container}</dd>
+                  </div>
+                  <div>
+                    <dt>Port of loading</dt>
+                    <dd>{d.shipment?.portLoad}</dd>
+                  </div>
+                  <div>
+                    <dt>Port of discharge</dt>
+                    <dd>{d.shipment?.portDischarge}</dd>
+                  </div>
+                  <div>
+                    <dt>Settled</dt>
+                    <dd>{settle ? amount(settle.args.price as bigint, 6, "fUSD") : "Open"}</dd>
+                  </div>
+                  <div className="wide">
+                    <dt>Goods</dt>
+                    <dd>{d.shipment?.goods}</dd>
+                  </div>
+                </dl>
               </div>
               <div className="cm-rows">
                 {d.events.map((e) => {
@@ -162,7 +185,7 @@ export function Hero() {
   return (
     <section className="lp-hero">
       <div className="wrap">
-        <motion.h1 {...fade(0)}>The bill of lading a quantum computer can't forge.</motion.h1>
+        <motion.h1 {...fade(0)}>The bill of lading a quantum computer can't forge</motion.h1>
         <motion.p className="lp-sub" {...fade(0.06)}>
           One deed per shipment on QoreChain. Only an ML-DSA-87 signature can issue, sell or surrender it, and the buyer's payment and the title move in the same
           transaction.
