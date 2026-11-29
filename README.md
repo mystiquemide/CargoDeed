@@ -1,5 +1,7 @@
 # CargoDeed
 
+![CargoDeed: the bill of lading a quantum computer can't forge](docs/cover.png)
+
 **The bill of lading a quantum computer can't forge.**
 Own the cargo. Pay and transfer in one transaction.
 
