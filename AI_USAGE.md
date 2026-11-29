@@ -11,7 +11,7 @@ CargoDeed was built by one person, MystiqueMide, from 29 November to 2 December 
 | Plan | Set the build order (backend first, frontend last), the proof bar and where planning docs live | Wrote the lean canvas, PRD, technical spec and threat model for review |
 | Contracts | Asked for deeper test coverage and more on-chain proof; reviewed | Wrote `cargodeed-registry` (Rust), `CargoDeedCore`, `CargoDeedHouse` and `CargoDeedLedger` (Solidity) with 142 tests, fuzzing and invariants, and fUSD settlement |
 | Chain work | Funded the testnet account, got the governance proposals voted through with the QoreChain team, made the repo public | Built the wasm reproducibly, wrote the governance, instantiate2 and demo scripts, ran them on the testnet |
-| Site | Chose the Prisma design system, set the brand rules, approved each section, ordered the UX, accessibility and copy audits and the fixes | Built the site to that system, ran the audits, applied the fixes and deployed |
+| Site | Set the design direction and brand rules, approved each section, ordered the UX, accessibility and copy audits and the fixes | Built the site to that direction, ran the audits, applied the fixes and deployed |
 | Docs | Set the README standard (detailed, diagrams, sources, proof); reviewed | Wrote the README, the threat model and this file |
 
 Every on-chain claim in the README was checked against the testnet (REST, EVM RPC or the explorer) before it was written. Keys never left the build machine: they live in gitignored files and were never printed or sent to the model provider's tools.
