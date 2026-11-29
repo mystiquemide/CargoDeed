@@ -22,6 +22,7 @@ import { CONTRACTS, REPO } from "../lib/config";
 import { ATTACK_LABELS, RUNS } from "../lib/proofs";
 import { ChainError, Party, Reveal, Skeleton, amount, short } from "../components/ui";
 import { Footer } from "../components/Footer";
+import { Hero } from "./landing/Hero";
 
 function useStats() {
   return useQuery({
@@ -181,56 +182,7 @@ export function Home() {
 
   return (
     <>
-      <section className="hero">
-        <div className="wrap hero-grid">
-          <div className="hero-copy">
-            <motion.span className="eyebrow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
-              <Ship size={15} /> Post-quantum title for cargo at sea
-            </motion.span>
-            <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-              The bill of lading a quantum computer can't forge.
-            </motion.h1>
-            <motion.p className="lead" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}>
-              CargoDeed gives every shipment one deed. Only an ML-DSA-87 signature can issue, sell or surrender it, and the buyer's payment and the title move in the same
-              transaction on QoreChain.
-            </motion.p>
-            <motion.div className="hero-cta" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}>
-              <Link to="/explorer" className="btn btn-primary">
-                Explore live deeds <ArrowRight size={17} />
-              </Link>
-              <Link to="/verify" className="btn btn-ghost">
-                Verify documents
-              </Link>
-            </motion.div>
-          </div>
-          <LiveDeed />
-        </div>
-      </section>
-
-      <div className="wrap">
-        <Reveal>
-          <div className="stats">
-            <div className="stat">
-              <b>{stats.data ? stats.data.deeds : stats.isError ? "Offline" : "..."}</b>
-              <span>Deeds issued on testnet</span>
-            </div>
-            <div className="stat">
-              <b>{stats.data ? amount(stats.data.settled, 6, "fUSD") : stats.isError ? "Offline" : "..."}</b>
-              <span>Settled atomically</span>
-            </div>
-            <div className="stat">
-              <b>{refusedTotal}</b>
-              <span>Attacks tried, all refused</span>
-            </div>
-            <div className="stat">
-              <b className="mono" style={{ fontSize: 26 }}>
-                {stats.data ? `#${stats.data.block.toLocaleString("en-US")}` : stats.isError ? "Offline" : "..."}
-              </b>
-              <span>Latest testnet block</span>
-            </div>
-          </div>
-        </Reveal>
-      </div>
+      <Hero />
 
       <section>
         <div className="wrap">
