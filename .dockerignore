@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+evm
+native
+.git
+**/.env
+**/secrets
