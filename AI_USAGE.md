@@ -6,8 +6,7 @@ CargoDeed was built by one person, MystiqueMide, from 29 November to 2 December 
 
 | Area | MystiqueMide (lead) | Claude Code (agent) |
 |---|---|---|
-| Research | Set the goal, the prize targets and the filters: one real problem, nothing crowded or generic, no receipts, reports, escrow or auditor ideas | Read the fest rules, prizes, FAQ and all 242 project pages, the founder's interview, the roadmap and the kits; gathered sourced problem data |
-| Idea and name | Set the brief, weighed the shortlist and chose trade finance, the cross-VM category and the name CargoDeed | Drafted candidates to that brief and checked each against every fest project, the wider market and name collisions |
+| Research | Set the goal, the prize targets and the research scope | Read the fest rules, prizes, FAQ and all 242 project pages, the founder's interview, the roadmap and the kits; gathered sourced problem data |
 | Plan | Set the build order (backend first, frontend last), the proof bar and where planning docs live | Wrote the lean canvas, PRD, technical spec and threat model for review |
 | Contracts | Asked for deeper test coverage and more on-chain proof; reviewed | Wrote `cargodeed-registry` (Rust), `CargoDeedCore`, `CargoDeedHouse` and `CargoDeedLedger` (Solidity) with 142 tests, fuzzing and invariants, and fUSD settlement |
 | Chain work | Funded the testnet account, got the governance proposals voted through with the QoreChain team, made the repo public | Built the wasm reproducibly, wrote the governance, instantiate2 and demo scripts, ran them on the testnet |
