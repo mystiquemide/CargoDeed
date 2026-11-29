@@ -1,0 +1,100 @@
+{
+  "mode": "ledger",
+  "contract": "0x817a3D3b3F8b3B07fbC9240c7fD717666879a2C2",
+  "chain": "qorechain-diana",
+  "steps": [
+    {
+      "step": "seal",
+      "at": "2026-11-29T10:51:32.445Z",
+      "bl": "CDGH2611291051310",
+      "envelopeBytes": 4141,
+      "docsHash": "0x1ade87ed5d2eeb281111663ef3e0d39ed46465e9577a89a57919d4337c859673",
+      "recipients": [
+        "qor12med88m62z3fslxccaf3fj279kknsu3js7ep94",
+        "qor1fpvcqdfkax5mv37jkg3gkx4wcqegej08x6m0dh"
+      ]
+    },
+    {
+      "step": "issue",
+      "at": "2026-11-29T10:51:34.841Z",
+      "from": "relayer",
+      "tx": "0xa717c7ab5633485e6d3b0bb3a1319a3c1bbb139f390cdd958ca7ebf9959e9232",
+      "block": 10965117,
+      "gasUsed": 574940,
+      "explorer": "https://explore.qore.network/tx/0xa717c7ab5633485e6d3b0bb3a1319a3c1bbb139f390cdd958ca7ebf9959e9232?network=testnet"
+    },
+    {
+      "step": "lock",
+      "at": "2026-11-29T10:51:40.240Z",
+      "from": "buyer",
+      "tx": "0xa313411623384b405c1852892e9712de3ff37d820111bb85bf57955e4d529bb5",
+      "block": 10965119,
+      "gasUsed": 95625,
+      "explorer": "https://explore.qore.network/tx/0xa313411623384b405c1852892e9712de3ff37d820111bb85bf57955e4d529bb5?network=testnet"
+    },
+    {
+      "step": "attacks",
+      "at": "2026-11-29T10:51:41.505Z",
+      "deed": 2,
+      "simulated": true,
+      "results": {
+        "classicalEndorse": "BadPqcSignature",
+        "forgedEndorse": "BadPqcSignature",
+        "buyerEndorse": "BadPqcSignature",
+        "surrenderDuringOffer": "OfferLive",
+        "refundEarly": "OfferLive",
+        "clonedBill": "DuplicateBl",
+        "containerLive": "ContainerLive",
+        "jsonInjection": "BadField",
+        "exporterIssues": "BadPqcSignature"
+      }
+    },
+    {
+      "step": "settle",
+      "at": "2026-11-29T10:51:43.407Z",
+      "from": "relayer",
+      "tx": "0x7d9353468433839c2bbab5cdb50a8951abac16d91f46a6eef586dadf1fa809c4",
+      "block": 10965123,
+      "gasUsed": 311471,
+      "explorer": "https://explore.qore.network/tx/0x7d9353468433839c2bbab5cdb50a8951abac16d91f46a6eef586dadf1fa809c4?network=testnet"
+    },
+    {
+      "step": "open",
+      "at": "2026-11-29T10:51:43.956Z",
+      "bl": "CDGH2611291051310",
+      "who": "buyer",
+      "hashMatchesDeed": true,
+      "plaintextChars": 757
+    },
+    {
+      "step": "tamper",
+      "at": "2026-11-29T10:51:44.198Z",
+      "bl": "CDGH2611291051310",
+      "refused": "DECRYPTION_FAILED",
+      "hashMatchesDeed": false
+    },
+    {
+      "step": "non-recipient",
+      "at": "2026-11-29T10:51:44.229Z",
+      "bl": "CDGH2611291051310",
+      "who": "carrier",
+      "refused": "NOT_A_RECIPIENT"
+    },
+    {
+      "step": "surrender",
+      "at": "2026-11-29T10:51:46.265Z",
+      "from": "relayer",
+      "tx": "0xa65162a691b29853eb7ae4ce04e902cbf18ba040b7ee9d6e07c181494a2d7362",
+      "block": 10965125,
+      "gasUsed": 215585,
+      "explorer": "https://explore.qore.network/tx/0xa65162a691b29853eb7ae4ce04e902cbf18ba040b7ee9d6e07c181494a2d7362?network=testnet"
+    },
+    {
+      "step": "surrendered-resale",
+      "at": "2026-11-29T10:51:46.467Z",
+      "deed": 2,
+      "simulated": true,
+      "result": "DeedSurrendered"
+    }
+  ]
+}

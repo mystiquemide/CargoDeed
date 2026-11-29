@@ -294,7 +294,9 @@ function wallet(p: Party) {
 
 async function send(p: Party, functionName: string, args: readonly unknown[], value = 0n): Promise<Hex> {
   const w = wallet(p);
-  const hash = await w.writeContract({ address: target(), abi: ABI, functionName: functionName as never, args: args as never, value, gas: 3_000_000n });
+  // The testnet bills at least half the gas limit, so the limit is the estimate plus 30%, not a flat 3M.
+  const est = await pub.estimateContractGas({ address: target(), abi: ABI, functionName: functionName as never, args: args as never, value, account: w.account });
+  const hash = await w.writeContract({ address: target(), abi: ABI, functionName: functionName as never, args: args as never, value, gas: (est * 13n) / 10n });
   const rcpt = await pub.waitForTransactionReceipt({ hash });
   if (rcpt.status !== "success") throw new Error(`${functionName} reverted: ${hash}`);
   proof(functionName, { from: p.name, tx: hash, block: Number(rcpt.blockNumber), gasUsed: Number(rcpt.gasUsed), explorer: tx(hash) });

@@ -9,9 +9,9 @@ CargoDeed was built by one person, MystiqueMide, working with Claude Code (Anthr
 | Research | Read the fest rules, prizes, FAQ and all 242 project pages; read the founder's interview, the roadmap and the kits; gathered the sourced problem statement | Set the goal and the filters (one problem, one solution, nothing crowded or generic) |
 | Idea and name | Proposed four ideas, checked each against every fest project and the wider market, checked name collisions | Picked trade finance and the name CargoDeed |
 | Design | Wrote the lean canvas, PRD, technical spec and threat model | Approved the plan, backend first and frontend last |
-| Contracts | Wrote `cargodeed-registry` (Rust) and `CargoDeedHouse` (Solidity) with their tests | Reviewed |
+| Contracts | Wrote `cargodeed-registry` (Rust), `CargoDeedCore`, `CargoDeedHouse` and `CargoDeedLedger` (Solidity) with 79 tests, fuzzing and invariants | Asked for more tests and more on-chain proof; reviewed |
 | Chain work | Built the wasm reproducibly, wrote the governance, instantiate2 and demo scripts, ran them on the testnet | Funded the testnet account, asked validators to vote in the QoreChain Discord, made the repo public |
-| Docs | Wrote the README, architecture, threat model and this file | Reviewed |
+| Docs | Wrote the README with its diagrams, the threat model and this file | Asked for a more detailed README with diagrams; reviewed |
 
 Every on-chain claim in the README was checked against the testnet (REST, EVM RPC or the explorer) before it was written. Keys never left the build machine: they live in gitignored files and were never printed or sent to the model provider's tools.
 
@@ -27,7 +27,9 @@ Every on-chain claim in the README was checked against the testnet (REST, EVM RP
 8. **A Foundry test checked the wrong call.** `expectRevert` caught a view call made while building the arguments, not the call under test. The test was rewritten. The contract was right.
 9. **Stack too deep** in `issue`. Fixed by compiling with `via_ir`, not by weakening the checks.
 10. **Mixed-case precompile addresses** failed Solidity's checksum rule and were written in lower case.
-11. **The wasm optimizer couldn't reach crates.io** from inside Docker. Fixed by passing the build machine's CA bundle and proxy into the container.
+11. **A reentrancy test asserted something that can't be observed.** It read a value the attacker stored just before its own call reverted, so the value was always empty. The assertion was removed; the test still proves the re-entry is refused and the refund is undone.
+12. **Every testnet transaction was billed half its gas limit**, whatever it used. The CLI now estimates gas instead of sending a fixed 3M limit.
+13. **The wasm optimizer couldn't reach crates.io** from inside Docker. Fixed by passing the build machine's CA bundle and proxy into the container.
 
 ## What the AI didn't do
 
