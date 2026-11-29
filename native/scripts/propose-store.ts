@@ -21,7 +21,7 @@ import { MsgSubmitProposal } from "cosmjs-types/cosmos/gov/v1/tx";
 import { account, broadcast, net, restGet } from "./chain.js";
 
 const WASM = process.env.QORE_WASM ?? "artifacts/cargodeed_registry.wasm";
-const REPO = "https://github.com/mystiquemide/qorechain-hack";
+const REPO = "https://github.com/mystiquemide/CargoDeed";
 const STORE = "/cosmwasm.wasm.v1.MsgStoreCode";
 
 async function main(): Promise<void> {
