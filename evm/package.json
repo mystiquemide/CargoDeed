@@ -11,7 +11,8 @@
     "window": "tsx --env-file=.env scripts/window.ts",
     "deploy:testnet": "forge script script/CargoDeedHouse.s.sol --rpc-url qorechain_testnet --broadcast",
     "typecheck": "tsc --noEmit",
-    "deed": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 tsx --env-file=.env scripts/cargodeed.ts"
+    "deed": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 tsx --env-file=.env scripts/cargodeed.ts",
+    "deploy:ledger": "forge script script/CargoDeedLedger.s.sol --rpc-url qorechain_testnet --broadcast"
   },
   "dependencies": {
     "@cosmjs/proto-signing": "^0.39.0",

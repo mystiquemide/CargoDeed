@@ -88,9 +88,13 @@ type PartyName = (typeof PARTY_NAMES)[number] | "relayer";
 
 const c = { b: (s: string) => `\x1b[1m${s}\x1b[0m`, g: (s: string) => `\x1b[32m${s}\x1b[0m`, r: (s: string) => `\x1b[31m${s}\x1b[0m`, d: (s: string) => `\x1b[2m${s}\x1b[0m` };
 
-function house(): Hex {
-  const h = process.env.HOUSE_ADDRESS?.trim() as Hex | undefined;
-  if (!h || !/^0x[0-9a-fA-F]{40}$/.test(h)) throw new Error("Set HOUSE_ADDRESS (the CargoDeedHouse address) in .env");
+/** house: title on the Native lane through the bridge. ledger: title on the EVM lane. */
+const MODE = (process.env.CARGODEED_MODE ?? "house") as "house" | "ledger";
+
+function target(): Hex {
+  const name = MODE === "ledger" ? "LEDGER_ADDRESS" : "HOUSE_ADDRESS";
+  const h = process.env[name]?.trim() as Hex | undefined;
+  if (!h || !/^0x[0-9a-fA-F]{40}$/.test(h)) throw new Error(`Set ${name} in .env`);
   return h;
 }
 
@@ -130,6 +134,13 @@ const ABI = [
   { type: "function", name: "deeds", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ name: "carrier", type: "address" }, { name: "holder", type: "address" }, { name: "surrendered", type: "bool" }] },
   { type: "function", name: "offers", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ name: "buyer", type: "address" }, { name: "price", type: "uint128" }, { name: "expires", type: "uint64" }] },
   { type: "function", name: "registry", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
+  { type: "function", name: "totalLocked", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "idByBl", stateMutability: "view", inputs: [{ type: "string" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "record", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "tuple", components: [{ name: "blNumber", type: "string" }, { name: "container", type: "string" }, { name: "goods", type: "string" }, { name: "quantity", type: "string" }, { name: "portLoad", type: "string" }, { name: "portDischarge", type: "string" }, { name: "docsHash", type: "bytes32" }, { name: "issuedAt", type: "uint64" }] }] },
+  { type: "function", name: "history", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "tuple[]", components: [{ name: "from", type: "address" }, { name: "to", type: "address" }, { name: "price", type: "uint128" }, { name: "at", type: "uint64" }] }] },
+  { type: "error", name: "DuplicateBl", inputs: [{ name: "blNumber", type: "string" }] },
+  { type: "error", name: "ContainerLive", inputs: [{ name: "container", type: "string" }] },
+  { type: "error", name: "HistoryFull", inputs: [{ name: "id", type: "uint256" }] },
   { type: "error", name: "KeyNotRegistered", inputs: [{ name: "account", type: "address" }] },
   { type: "error", name: "KeyNotProven", inputs: [{ name: "account", type: "address" }] },
   { type: "error", name: "BadPqcSignature", inputs: [] },
@@ -217,6 +228,52 @@ async function registryQuery<T>(query: object): Promise<T | null> {
   return r?.data ?? null;
 }
 
+/** One deed's title record, from whichever lane holds it. */
+interface Title {
+  id: number;
+  bl_number: string;
+  container: string;
+  docs_hash: string;
+  holder: string;
+  status: string;
+  transfers: number;
+}
+
+async function titleOf(id: number): Promise<Title | null> {
+  if (MODE === "house") {
+    const d = await registryQuery<{ id: number; bl_number: string; container: string; docs_hash: string; holder: string; status: string; history: unknown[] }>({ deed: { id } });
+    return d ? { ...d, transfers: d.history.length } : null;
+  }
+  const [, holder, surrendered] = await pub.readContract({ address: target(), abi: ABI, functionName: "deeds", args: [BigInt(id)] });
+  if (holder === "0x0000000000000000000000000000000000000000") return null;
+  const r = await pub.readContract({ address: target(), abi: ABI, functionName: "record", args: [BigInt(id)] });
+  const h = await pub.readContract({ address: target(), abi: ABI, functionName: "history", args: [BigInt(id)] });
+  return { id, bl_number: r.blNumber, container: r.container, docs_hash: r.docsHash.slice(2), holder: holder.toLowerCase(), status: surrendered ? "surrendered" : "issued", transfers: h.length };
+}
+
+async function titleByBl(bl: string): Promise<Title | null> {
+  if (MODE === "house") {
+    const d = await registryQuery<{ id: number }>({ by_bl: { bl_number: bl } });
+    return d ? titleOf(d.id) : null;
+  }
+  const id = await pub.readContract({ address: target(), abi: ABI, functionName: "idByBl", args: [bl] });
+  return id === 0n ? null : titleOf(Number(id));
+}
+
+// ------------------------------------------------------------------- proof
+
+const PROOF_DIR = path.join(DEMO, "proof");
+let proofFile: string | undefined;
+
+/** Append one step to the run's proof file (demo/proof/<mode>-<time>.json). */
+function proof(step: string, entry: Record<string, unknown>): void {
+  mkdirSync(PROOF_DIR, { recursive: true });
+  proofFile ??= process.env.PROOF_FILE ?? path.join(PROOF_DIR, `${MODE}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  const log = existsSync(proofFile) ? JSON.parse(readFileSync(proofFile, "utf8")) : { mode: MODE, contract: target(), chain: CHAIN_ID, steps: [] };
+  log.steps.push({ step, at: new Date().toISOString(), ...entry });
+  writeFileSync(proofFile, JSON.stringify(log, null, 2) + "\n");
+}
+
 // ------------------------------------------------------------- evm lane I/O
 
 async function ensureWindow(p: Party, txs = 4): Promise<void> {
@@ -237,16 +294,17 @@ function wallet(p: Party) {
 
 async function send(p: Party, functionName: string, args: readonly unknown[], value = 0n): Promise<Hex> {
   const w = wallet(p);
-  const hash = await w.writeContract({ address: house(), abi: ABI, functionName: functionName as never, args: args as never, value, gas: 3_000_000n });
+  const hash = await w.writeContract({ address: target(), abi: ABI, functionName: functionName as never, args: args as never, value, gas: 3_000_000n });
   const rcpt = await pub.waitForTransactionReceipt({ hash });
   if (rcpt.status !== "success") throw new Error(`${functionName} reverted: ${hash}`);
+  proof(functionName, { from: p.name, tx: hash, block: Number(rcpt.blockNumber), gasUsed: Number(rcpt.gasUsed), explorer: tx(hash) });
   return hash;
 }
 
 /** Run the call as a simulation and return the revert reason (or "ok"). */
 async function dryRun(from: Hex, functionName: string, args: readonly unknown[], value = 0n): Promise<string> {
   try {
-    await pub.simulateContract({ address: house(), abi: ABI, functionName: functionName as never, args: args as never, account: from, value, gas: 3_000_000n });
+    await pub.simulateContract({ address: target(), abi: ABI, functionName: functionName as never, args: args as never, account: from, value, gas: 3_000_000n });
     return "ok";
   } catch (e) {
     if (e instanceof BaseError) {
@@ -279,6 +337,13 @@ const SAMPLE = {
   portLoad: "GHTEM",
   portDischarge: "NLRTM",
 };
+
+/** Bill and container numbers unique to this run. */
+const stamp = () => new Date().toISOString().replace(/\D/g, "").slice(2, 14);
+let seq = 0;
+const freshBl = () => `CDGH${stamp()}${seq++}`;
+const freshContainer = () => `MSKU${stamp().slice(-7)}${seq++}`;
+let lastDeed: { id: number; bl: string; container: string } | undefined;
 
 const commands: Record<string, (...a: string[]) => Promise<void>> = {
   /** Create the three parties, fund them, register their ML-DSA-87 keys, the
@@ -364,7 +429,7 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
 
   /** The carrier issues a deed. The exporter seals the trade documents to the
    *  buyer first; the deed carries the envelope's SHA-256. */
-  async issue(bl = SAMPLE.blNumber, container = SAMPLE.container) {
+  async issue(bl = freshBl(), container = freshContainer()) {
     const [carrier, exporter, buyer, relayer] = await Promise.all([party("carrier"), party("exporter"), party("buyer"), party("relayer")]);
 
     const documents = JSON.stringify({
@@ -388,19 +453,20 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
     });
     const docsHash = sha256Hex(envelope);
     mkdirSync(DOCS, { recursive: true });
-    const file = path.join(DOCS, `${bl}.qoreseal`);
-    writeFileSync(file, envelopeToText(envelope) + "\n");
+    writeFileSync(path.join(DOCS, `${bl}.qoreseal`), envelopeToText(envelope) + "\n");
     console.log(`documents sealed to the buyer and exporter with ML-KEM-1024 (${envelope.length} bytes) -> demo/documents/${bl}.qoreseal`);
     console.log(c.d(`  envelope sha256 ${docsHash}`));
+    proof("seal", { bl, envelopeBytes: envelope.length, docsHash, recipients: [buyer.acc.cosmos, exporter.acc.cosmos] });
 
     const s = { ...SAMPLE, blNumber: bl, container, docsHash };
-    const message = await pub.readContract({ address: house(), abi: ABI, functionName: "issueMessage", args: [s, carrier.acc.evm as Hex, exporter.acc.evm as Hex] });
+    const message = await pub.readContract({ address: target(), abi: ABI, functionName: "issueMessage", args: [s, carrier.acc.evm as Hex, exporter.acc.evm as Hex] });
     const sig = pqcSign(carrier.acc.pqc.secretKey, Buffer.from(message.slice(2), "hex"));
-    console.log(`carrier signs the deed with ML-DSA-87 (${sig.length}-byte signature)`);
+    console.log(`carrier signs the deed with ML-DSA-87 (${sig.length}-byte signature over ${(message.length - 2) / 2} bytes)`);
     await ensureWindow(relayer);
     const h = await send(relayer, "issue", [s, carrier.acc.evm, exporter.acc.evm, toHex(sig)]);
-    const id = await pub.readContract({ address: house(), abi: ABI, functionName: "deedCount" });
-    console.log(c.g(`deed #${id} issued`) + ` to the exporter, on both lanes in one tx  ${tx(h)}`);
+    const id = await pub.readContract({ address: target(), abi: ABI, functionName: "deedCount" });
+    console.log(c.g(`deed #${id} issued`) + ` for bill ${bl} to the exporter  ${tx(h)}`);
+    lastDeed = { id: Number(id), bl, container };
   },
 
   /** The buyer locks the payment for a deed. */
@@ -416,7 +482,7 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
   async settle(id = "1") {
     const [exporter, relayer] = await Promise.all([party("exporter"), party("relayer")]);
     const before = await pub.getBalance({ address: exporter.acc.evm as Hex });
-    const message = await pub.readContract({ address: house(), abi: ABI, functionName: "endorseMessage", args: [BigInt(id)] });
+    const message = await pub.readContract({ address: target(), abi: ABI, functionName: "endorseMessage", args: [BigInt(id)] });
     const sig = pqcSign(exporter.acc.pqc.secretKey, Buffer.from(message.slice(2), "hex"));
     console.log(`exporter endorses deed #${id} to the buyer with ML-DSA-87`);
     await ensureWindow(relayer);
@@ -428,7 +494,7 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
   /** The buyer surrenders the deed to collect the cargo. */
   async surrender(id = "1") {
     const [buyer, relayer] = await Promise.all([party("buyer"), party("relayer")]);
-    const message = await pub.readContract({ address: house(), abi: ABI, functionName: "surrenderMessage", args: [BigInt(id)] });
+    const message = await pub.readContract({ address: target(), abi: ABI, functionName: "surrenderMessage", args: [BigInt(id)] });
     const sig = pqcSign(buyer.acc.pqc.secretKey, Buffer.from(message.slice(2), "hex"));
     await ensureWindow(relayer);
     const h = await send(relayer, "surrender", [BigInt(id), toHex(sig)]);
@@ -436,94 +502,181 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
   },
 
   /** The buyer opens the sealed documents and checks them against the deed. */
-  async open(bl = SAMPLE.blNumber, who = "buyer") {
+  async open(bl = lastDeed?.bl ?? "", who = "buyer") {
     const p = await party(who as PartyName);
     const envelope = envelopeFromText(readFileSync(path.join(DOCS, `${bl}.qoreseal`), "utf8").trim());
-    const deed = await registryQuery<{ docs_hash: string; holder: string; status: string }>({ by_bl: { bl_number: bl } });
+    const deed = await titleByBl(bl);
     const hash = sha256Hex(envelope).slice(2);
+    const match = deed?.docs_hash === hash;
     console.log(`envelope sha256 ${hash}`);
-    console.log(`deed docs_hash  ${deed?.docs_hash ?? "(no deed on the registry yet)"}  ${deed?.docs_hash === hash ? c.g("MATCH") : c.r("MISMATCH")}`);
-    const plain = openEnvelope({ chainId: CHAIN_ID, purpose: PURPOSE, envelope, keys: sealKeys(p) });
-    console.log(c.g(`${who} opened the documents:`));
-    console.log(new TextDecoder().decode(plain));
+    console.log(`deed docs_hash  ${deed?.docs_hash ?? "(no deed for this bill)"}  ${match ? c.g("MATCH") : c.r("MISMATCH")}`);
+    const plain = new TextDecoder().decode(openEnvelope({ chainId: CHAIN_ID, purpose: PURPOSE, envelope, keys: sealKeys(p) }));
+    console.log(c.g(`${who} opened the documents`) + c.d(` (${plain.length} characters)`));
+    proof("open", { bl, who, hashMatchesDeed: match, plaintextChars: plain.length });
+    if (!match) throw new Error("the documents do not match the deed");
   },
 
   /** Flip one bit: the envelope refuses to open and no longer matches the deed. */
-  async tamper(bl = SAMPLE.blNumber) {
+  async tamper(bl = lastDeed?.bl ?? "") {
     const buyer = await party("buyer");
     const envelope = envelopeFromText(readFileSync(path.join(DOCS, `${bl}.qoreseal`), "utf8").trim());
     envelope[envelope.length - 20] ^= 0x01;
-    console.log(`tampered envelope sha256 ${sha256Hex(envelope).slice(2)} (no longer the deed's)`);
+    const deed = await titleByBl(bl);
+    const hash = sha256Hex(envelope).slice(2);
+    console.log(`tampered envelope sha256 ${hash}: ${hash === deed?.docs_hash ? c.r("still matches") : c.g("no longer the deed's")}`);
     try {
       openEnvelope({ chainId: CHAIN_ID, purpose: PURPOSE, envelope, keys: sealKeys(buyer) });
-      console.log(c.r("opened a tampered envelope (should never happen)"));
+      throw new Error("opened a tampered envelope");
     } catch (e) {
-      console.log(c.g("REFUSED") + `: one bit changed and the envelope no longer opens (${(e as { code?: string }).code ?? (e as Error).message})`);
+      const code = (e as { code?: string }).code;
+      if (!code) throw e;
+      console.log(c.g("REFUSED") + `: one bit changed and the envelope no longer opens (${code})`);
+      proof("tamper", { bl, refused: code, hashMatchesDeed: hash === deed?.docs_hash });
+    }
+    const exporterOnly = await party("carrier");
+    try {
+      openEnvelope({ chainId: CHAIN_ID, purpose: PURPOSE, envelope: envelopeFromText(readFileSync(path.join(DOCS, `${bl}.qoreseal`), "utf8").trim()), keys: sealKeys(exporterOnly) });
+      throw new Error("a non-recipient opened the documents");
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (!code) throw e;
+      console.log(c.g("REFUSED") + `: the carrier is not a recipient and cannot read the documents (${code})`);
+      proof("non-recipient", { bl, who: "carrier", refused: code });
     }
   },
 
-  /** Attacks, simulated so they cost nothing. Each must be refused. */
-  async attacks(id = "1") {
+  /** Attacks, simulated against the live contract so they cost nothing. Each must be refused. */
+  async attacks(id = String(lastDeed?.id ?? 1)) {
     const [exporter, buyer, relayer, carrier] = await Promise.all([party("exporter"), party("buyer"), party("relayer"), party("carrier")]);
-    const deed = await pub.readContract({ address: house(), abi: ABI, functionName: "deeds", args: [BigInt(id)] });
-    const offer = await pub.readContract({ address: house(), abi: ABI, functionName: "offers", args: [BigInt(id)] });
+    const deed = await pub.readContract({ address: target(), abi: ABI, functionName: "deeds", args: [BigInt(id)] });
+    const offer = await pub.readContract({ address: target(), abi: ABI, functionName: "offers", args: [BigInt(id)] });
     const from = relayer.acc.evm as Hex;
+    const results: Record<string, string> = {};
+    const report = (n: string, label: string, outcome: string) => {
+      results[n] = outcome;
+      console.log(`${label.padEnd(64)} ${outcome === "ok" ? c.r("ACCEPTED") : c.g(outcome)}`);
+    };
 
     if (offer[0] !== "0x0000000000000000000000000000000000000000") {
-      const message = await pub.readContract({ address: house(), abi: ABI, functionName: "endorseMessage", args: [BigInt(id)] });
+      const message = await pub.readContract({ address: target(), abi: ABI, functionName: "endorseMessage", args: [BigInt(id)] });
       const bytes = Buffer.from(message.slice(2), "hex");
       const classical = await ecdsaSign({ hash: keccak256(message), privateKey: exporter.acc.privateKey as Hex, to: "hex" });
-      console.log(`1. endorse with the holder's classical secp256k1 key only:  ${c.g(await dryRun(from, "settle", [BigInt(id), classical]))}`);
-      const forged = pqcSign(generatePqcKeypair().secretKey, bytes);
-      console.log(`2. endorse with an attacker's own ML-DSA-87 key:            ${c.g(await dryRun(from, "settle", [BigInt(id), toHex(forged)]))}`);
-      const buyerSig = pqcSign(buyer.acc.pqc.secretKey, bytes);
-      console.log(`3. the buyer endorses to themself:                           ${c.g(await dryRun(from, "settle", [BigInt(id), toHex(buyerSig)]))}`);
+      report("classicalEndorse", "1. endorse with the holder's classical secp256k1 key only", await dryRun(from, "settle", [BigInt(id), classical]));
+      report("forgedEndorse", "2. endorse with an attacker's own ML-DSA-87 key", await dryRun(from, "settle", [BigInt(id), toHex(pqcSign(generatePqcKeypair().secretKey, bytes))]));
+      report("buyerEndorse", "3. the buyer endorses the deed to themself", await dryRun(from, "settle", [BigInt(id), toHex(pqcSign(buyer.acc.pqc.secretKey, bytes))]));
+      const cMsg = await pub.readContract({ address: target(), abi: ABI, functionName: "surrenderMessage", args: [BigInt(id)] });
+      report("surrenderDuringOffer", "4. the holder surrenders while a buyer's money is locked", await dryRun(from, "surrender", [BigInt(id), toHex(pqcSign(exporter.acc.pqc.secretKey, Buffer.from(cMsg.slice(2), "hex")))]));
+      report("refundEarly", "5. the buyer pulls the money back before the offer expires", await dryRun(buyer.acc.evm as Hex, "refund", [BigInt(id)]));
     } else {
       console.log(c.d("(no live offer on this deed: lock one to run the endorsement attacks)"));
     }
 
-    const d = await registryQuery<{ bl_number: string; container: string }>({ deed: { id: Number(id) } });
+    const d = await titleOf(Number(id));
     if (d && !deed[2]) {
-      const s = { ...SAMPLE, blNumber: d.bl_number, container: "MSKU0000001", docsHash: ("0x" + "11".repeat(32)) as Hex };
-      const msg = await pub.readContract({ address: house(), abi: ABI, functionName: "issueMessage", args: [s, carrier.acc.evm as Hex, exporter.acc.evm as Hex] });
-      const sig = pqcSign(carrier.acc.pqc.secretKey, Buffer.from(msg.slice(2), "hex"));
-      console.log(`4. the real carrier re-issues bill ${d.bl_number} (cloned bill): ${c.g(await dryRun(from, "issue", [s, carrier.acc.evm, exporter.acc.evm, toHex(sig)]))}`);
+      const s = { ...SAMPLE, blNumber: d.bl_number, container: "TEMU0000001", docsHash: ("0x" + "11".repeat(32)) as Hex };
+      const msg = await pub.readContract({ address: target(), abi: ABI, functionName: "issueMessage", args: [s, carrier.acc.evm as Hex, exporter.acc.evm as Hex] });
+      report("clonedBill", `6. the real carrier re-issues bill ${d.bl_number} (cloned bill)`, await dryRun(from, "issue", [s, carrier.acc.evm, exporter.acc.evm, toHex(pqcSign(carrier.acc.pqc.secretKey, Buffer.from(msg.slice(2), "hex")))]));
+      const s2 = { ...SAMPLE, blNumber: freshBl(), container: d.container, docsHash: ("0x" + "22".repeat(32)) as Hex };
+      const msg2 = await pub.readContract({ address: target(), abi: ABI, functionName: "issueMessage", args: [s2, carrier.acc.evm as Hex, exporter.acc.evm as Hex] });
+      report("containerLive", `7. a second live deed for container ${d.container}`, await dryRun(from, "issue", [s2, carrier.acc.evm, exporter.acc.evm, toHex(pqcSign(carrier.acc.pqc.secretKey, Buffer.from(msg2.slice(2), "hex")))]));
+      const s3 = { ...SAMPLE, blNumber: freshBl(), container: freshContainer(), goods: 'x"},"fail":{"', docsHash: ("0x" + "33".repeat(32)) as Hex };
+      const msg3 = await pub.readContract({ address: target(), abi: ABI, functionName: "issueMessage", args: [s3, carrier.acc.evm as Hex, exporter.acc.evm as Hex] });
+      report("jsonInjection", "8. a deed whose goods field injects JSON", await dryRun(from, "issue", [s3, carrier.acc.evm, exporter.acc.evm, toHex(pqcSign(carrier.acc.pqc.secretKey, Buffer.from(msg3.slice(2), "hex")))]));
+      const s4 = { ...SAMPLE, blNumber: freshBl(), container: freshContainer(), docsHash: ("0x" + "44".repeat(32)) as Hex };
+      const msg4 = await pub.readContract({ address: target(), abi: ABI, functionName: "issueMessage", args: [s4, carrier.acc.evm as Hex, exporter.acc.evm as Hex] });
+      report("exporterIssues", "9. the exporter issues a deed in the carrier's name", await dryRun(from, "issue", [s4, carrier.acc.evm, exporter.acc.evm, toHex(pqcSign(exporter.acc.pqc.secretKey, Buffer.from(msg4.slice(2), "hex")))]));
     }
-    console.log(`5. a write the Native registry refuses (atomicity probe):     ${c.g(await dryRun(from, "probeAtomicity", []))}`);
+    if (MODE === "house") report("nativeRefusal", "10. a write the Native registry refuses (atomicity probe)", await dryRun(from, "probeAtomicity", []));
+    proof("attacks", { deed: Number(id), simulated: true, results });
+    if (Object.values(results).includes("ok")) throw new Error("an attack was accepted");
   },
 
   /** Send the atomicity probe for real: the tx is mined as reverted and neither lane changes. */
   async atomicity() {
+    if (MODE !== "house") throw new Error("atomicity is the cross-VM proof: run with CARGODEED_MODE=house");
     const relayer = await party("relayer");
-    const before = await pub.readContract({ address: house(), abi: ABI, functionName: "deedCount" });
+    const before = await pub.readContract({ address: target(), abi: ABI, functionName: "deedCount" });
     const nativeBefore = await registryQuery<{ count: number }>({ count: {} });
     await ensureWindow(relayer);
     const w = wallet(relayer);
-    const hash = await w.writeContract({ address: house(), abi: ABI, functionName: "probeAtomicity", args: [], gas: 3_000_000n });
+    const hash = await w.writeContract({ address: target(), abi: ABI, functionName: "probeAtomicity", args: [], gas: 3_000_000n });
     const rcpt = await pub.waitForTransactionReceipt({ hash });
-    const after = await pub.readContract({ address: house(), abi: ABI, functionName: "deedCount" });
+    const after = await pub.readContract({ address: target(), abi: ABI, functionName: "deedCount" });
     const nativeAfter = await registryQuery<{ count: number }>({ count: {} });
+    const unchanged = before === after && nativeBefore?.count === nativeAfter?.count;
     console.log(`tx ${rcpt.status === "reverted" ? c.g("REVERTED") : c.r(rcpt.status)}  ${tx(hash)}`);
-    console.log(`EVM deedCount ${before} -> ${after}, Native count ${nativeBefore?.count} -> ${nativeAfter?.count}: ${before === after && nativeBefore?.count === nativeAfter?.count ? c.g("nothing changed on either lane") : c.r("CHANGED")}`);
+    console.log(`EVM deedCount ${before} -> ${after}, Native count ${nativeBefore?.count} -> ${nativeAfter?.count}: ${unchanged ? c.g("nothing changed on either lane") : c.r("CHANGED")}`);
+    proof("atomicity", { tx: hash, status: rcpt.status, evmCount: [Number(before), Number(after)], nativeCount: [nativeBefore?.count, nativeAfter?.count], explorer: tx(hash) });
   },
 
   /** One deed on both lanes. */
-  async status(id = "1") {
-    const [carrier, holder, surrendered] = await pub.readContract({ address: house(), abi: ABI, functionName: "deeds", args: [BigInt(id)] });
-    const [buyer, price, expires] = await pub.readContract({ address: house(), abi: ABI, functionName: "offers", args: [BigInt(id)] });
-    console.log(c.b(`EVM  CargoDeedHouse ${house()}`));
+  async status(id = String(lastDeed?.id ?? 1)) {
+    const [carrier, holder, surrendered] = await pub.readContract({ address: target(), abi: ABI, functionName: "deeds", args: [BigInt(id)] });
+    const [buyer, price, expires] = await pub.readContract({ address: target(), abi: ABI, functionName: "offers", args: [BigInt(id)] });
+    console.log(c.b(`${MODE === "house" ? "CargoDeedHouse" : "CargoDeedLedger"} ${target()}`));
     console.log(`  deed #${id}: carrier ${carrier}, holder ${holder}, surrendered ${surrendered}`);
     console.log(`  offer: ${buyer === "0x0000000000000000000000000000000000000000" ? "none" : `${formatEther(price)} QOR from ${buyer}, expires ${new Date(Number(expires) * 1000).toISOString()}`}`);
-    console.log(c.b(`Native  cargodeed-registry ${registry()}`));
-    console.log(JSON.stringify(await registryQuery({ deed: { id: Number(id) } }), null, 2));
+    const t = await titleOf(Number(id));
+    console.log(c.b(MODE === "house" ? `Native cargodeed-registry ${registry()}` : "EVM title record"));
+    console.log(JSON.stringify(t, null, 2));
+  },
+
+  /** The whole shipment, every step checked, every tx written to demo/proof. */
+  async e2e(qor = "1") {
+    const [exporter, buyer] = await Promise.all([party("exporter"), party("buyer")]);
+    const expect = (ok: boolean, what: string) => {
+      if (!ok) throw new Error(`check failed: ${what}`);
+      console.log(c.g("  ✓ ") + what);
+    };
+    console.log(c.b(`\n== CargoDeed end to end (${MODE}) on ${CHAIN_ID} ==\n`));
+    await commands.selftest();
+
+    console.log(c.b("\n1. issue"));
+    await commands.issue();
+    const d = lastDeed!;
+    const t1 = await titleOf(d.id);
+    expect(t1?.holder === exporter.acc.evm.toLowerCase() && t1.status === "issued", `deed #${d.id} held by the exporter on the ${MODE === "house" ? "Native" : "EVM"} registry`);
+
+    console.log(c.b("\n2. lock"));
+    await commands.lock(String(d.id), qor);
+    expect((await pub.readContract({ address: target(), abi: ABI, functionName: "offers", args: [BigInt(d.id)] }))[0].toLowerCase() === buyer.acc.evm.toLowerCase(), "the buyer's payment is locked");
+
+    console.log(c.b("\n3. attacks (all must be refused)"));
+    await commands.attacks(String(d.id));
+
+    console.log(c.b("\n4. settle"));
+    await commands.settle(String(d.id));
+    const t2 = await titleOf(d.id);
+    expect(t2?.holder === buyer.acc.evm.toLowerCase() && t2.transfers === 1, "title moved to the buyer, one paid transfer recorded");
+    expect((await pub.readContract({ address: target(), abi: ABI, functionName: "totalLocked" })) === 0n, "no payment left locked in the contract");
+
+    console.log(c.b("\n5. documents"));
+    await commands.open(d.bl, "buyer");
+    await commands.tamper(d.bl);
+
+    if (MODE === "house") {
+      console.log(c.b("\n6. atomicity"));
+      await commands.atomicity();
+    }
+
+    console.log(c.b("\n7. surrender"));
+    await commands.surrender(String(d.id));
+    const t3 = await titleOf(d.id);
+    expect(t3?.status.toLowerCase() === "surrendered", "the deed is surrendered");
+    const after = await dryRun(buyer.acc.evm as Hex, "lock", [BigInt(d.id)], 1n);
+    expect(after === "DeedSurrendered", `a surrendered deed can't be sold again (${after})`);
+    proof("surrendered-resale", { deed: d.id, simulated: true, result: after });
+
+    console.log(c.b(`\nproof written to ${path.relative(path.resolve(ROOT, ".."), proofFile!)}`));
   },
 
   async help() {
-    console.log(`pnpm deed <command>
+    console.log(`pnpm deed <command>      (CARGODEED_MODE=house|ledger, default house)
   setup                  create, fund and register the carrier, exporter and buyer
   parties                balances, keys and windows
   selftest               real pqcVerify: own signature accepted, forged and classical refused
-  issue [bl] [container] seal the documents, carrier signs, deed issued on both lanes
+  e2e [qor]              the whole shipment, every step checked, proof in demo/proof/
+  issue [bl] [container] seal the documents, carrier signs, deed issued
   lock [id] [qor]        buyer locks the payment
   settle [id]            exporter endorses: payment + title move in one tx
   attacks [id]           classical key, forged key, cloned bill, Native refusal: all refused

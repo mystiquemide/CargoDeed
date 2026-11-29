@@ -567,4 +567,86 @@ mod tests {
         let c: CountResponse = from_json(query(deps.as_ref(), mock_env(), QueryMsg::Count {}).unwrap()).unwrap();
         assert_eq!(c.count, 3);
     }
+
+    #[test]
+    fn history_is_bounded() {
+        let (mut deps, house) = setup();
+        run(&mut deps, &house, issue_msg(1, "BL1", "C1")).unwrap();
+        let (a, b) = (EXPORTER, BUYER);
+        for i in 0..MAX_HISTORY {
+            let (from, to) = if i % 2 == 0 { (a, b) } else { (b, a) };
+            run(&mut deps, &house, ExecuteMsg::Transfer { id: 1, from: from.into(), to: to.into(), price: Uint128::new(i as u128) })
+                .unwrap();
+        }
+        assert_eq!(deed(&deps, 1).history.len(), MAX_HISTORY);
+        let next = ExecuteMsg::Transfer { id: 1, from: EXPORTER.into(), to: BUYER.into(), price: Uint128::zero() };
+        assert_eq!(run(&mut deps, &house, next).unwrap_err(), ContractError::HistoryFull(1));
+    }
+
+    #[test]
+    fn latest_is_capped_at_twenty() {
+        let (mut deps, house) = setup();
+        for i in 1..=25 {
+            run(&mut deps, &house, issue_msg(i, &format!("BL{i}"), &format!("C{i}"))).unwrap();
+        }
+        let l: DeedsResponse =
+            from_json(query(deps.as_ref(), mock_env(), QueryMsg::Latest { limit: Some(100) }).unwrap()).unwrap();
+        assert_eq!(l.deeds.len(), 20);
+        assert_eq!(l.deeds[0].id, 25);
+        let d: DeedsResponse = from_json(query(deps.as_ref(), mock_env(), QueryMsg::Latest { limit: None }).unwrap()).unwrap();
+        assert_eq!(d.deeds.len(), 10);
+    }
+
+    #[test]
+    fn unknown_bill_and_deed_queries_fail() {
+        let (deps, _house) = setup();
+        assert!(query(deps.as_ref(), mock_env(), QueryMsg::ByBl { bl_number: "NOPE".into() }).is_err());
+        assert!(query(deps.as_ref(), mock_env(), QueryMsg::Deed { id: 7 }).is_err());
+    }
+
+    #[test]
+    fn addresses_are_normalised_and_checked() {
+        let (mut deps, house) = setup();
+        let mut m = issue_msg(1, "BL1", "C1");
+        if let ExecuteMsg::Issue { ref mut holder, .. } = m {
+            *holder = "0xABCDEFabcdef0000000000000000000000000001".into();
+        }
+        run(&mut deps, &house, m).unwrap();
+        assert_eq!(deed(&deps, 1).holder, "0xabcdefabcdef0000000000000000000000000001");
+        for bad in ["abcdefabcdef00000000000000000000000000000001", "0x123", "0xZZcdefabcdef0000000000000000000000000001", "qor1xyz"] {
+            let t = ExecuteMsg::Transfer { id: 1, from: "0xabcdefabcdef0000000000000000000000000001".into(), to: bad.into(), price: Uint128::zero() };
+            assert_eq!(run(&mut deps, &house, t).unwrap_err(), ContractError::BadField("to"));
+        }
+    }
+
+    #[test]
+    fn identifiers_accept_only_the_allowed_alphabet() {
+        let (mut deps, house) = setup();
+        for (i, bl) in ["BL-1", "BL.1", "BL/1", "BL 1", "bl1x"].iter().enumerate() {
+            run(&mut deps, &house, issue_msg(i as u64 + 1, bl, &format!("C{i}"))).unwrap();
+        }
+        for bad in ["BL#1", "BL_1", "BL\"1", "", "BL1BL1BL1BL1BL1BL1BL1BL1BL1BL1BL1"] {
+            assert_eq!(run(&mut deps, &house, issue_msg(99, bad, "C99")).unwrap_err(), ContractError::BadField("bl_number"));
+        }
+    }
+
+    #[test]
+    fn instantiate_checks_the_controller() {
+        let mut deps = mock_dependencies();
+        let anyone = deps.api.addr_make("anyone");
+        let res = instantiate(
+            deps.as_mut(),
+            mock_env(),
+            message_info(&anyone, &[]),
+            InstantiateMsg { controller: "not an address".into() },
+        );
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn controller_is_queryable() {
+        let (deps, house) = setup();
+        let c: ConfigResponse = from_json(query(deps.as_ref(), mock_env(), QueryMsg::Config {}).unwrap()).unwrap();
+        assert_eq!(c.controller, house);
+    }
 }
