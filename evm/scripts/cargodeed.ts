@@ -16,6 +16,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { StargateClient } from "@cosmjs/stargate";
+import { BinaryWriter } from "cosmjs-types/binary";
+import { Coin } from "cosmjs-types/cosmos/base/v1beta1/coin";
 import type { EncodeObject } from "@cosmjs/proto-signing";
 import {
   EthNativeSigner,
@@ -29,6 +31,7 @@ import {
   msg as qmsg,
   openEvmWindowMsg,
   pqcSign,
+  qorechainRegistry,
   signProofOfPossession,
   type UnifiedAccount,
 } from "@qorechain/sdk";
@@ -48,10 +51,12 @@ import {
   createWalletClient,
   defineChain,
   http,
-  parseEther,
-  formatEther,
+  parseUnits,
+  formatUnits,
+  zeroAddress,
   toHex,
   keccak256,
+  getAddress,
   type Hex,
   type Abi,
   BaseError,
@@ -125,7 +130,9 @@ const ABI = [
   { type: "function", name: "endorseMessage", stateMutability: "view", inputs: [{ name: "id", type: "uint256" }], outputs: [{ type: "bytes" }] },
   { type: "function", name: "surrenderMessage", stateMutability: "view", inputs: [{ name: "id", type: "uint256" }], outputs: [{ type: "bytes" }] },
   { type: "function", name: "issue", stateMutability: "nonpayable", inputs: [SHIPMENT, { name: "carrier", type: "address" }, { name: "holder", type: "address" }, { name: "carrierSig", type: "bytes" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "lock", stateMutability: "payable", inputs: [{ name: "id", type: "uint256" }], outputs: [] },
+  { type: "function", name: "lock", stateMutability: "payable", inputs: [{ name: "id", type: "uint256" }, { name: "price", type: "uint128" }], outputs: [] },
+  { type: "function", name: "payToken", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "error", name: "BadPayment", inputs: [] },
   { type: "function", name: "settle", stateMutability: "nonpayable", inputs: [{ name: "id", type: "uint256" }, { name: "holderSig", type: "bytes" }], outputs: [] },
   { type: "function", name: "surrender", stateMutability: "nonpayable", inputs: [{ name: "id", type: "uint256" }, { name: "holderSig", type: "bytes" }], outputs: [] },
   { type: "function", name: "refund", stateMutability: "nonpayable", inputs: [{ name: "id", type: "uint256" }], outputs: [] },
@@ -153,7 +160,6 @@ const ABI = [
   { type: "error", name: "OfferExpired", inputs: [] },
   { type: "error", name: "OfferLive", inputs: [] },
   { type: "error", name: "NotBuyer", inputs: [] },
-  { type: "error", name: "PriceTooHigh", inputs: [] },
   { type: "error", name: "BuyerIsHolder", inputs: [] },
   { type: "error", name: "BridgeCallFailed", inputs: [{ name: "reason", type: "bytes" }] },
   { type: "error", name: "BridgeNotActive", inputs: [] },
@@ -201,11 +207,17 @@ async function uqor(address: string): Promise<bigint> {
   return BigInt(b?.balance?.amount ?? "0");
 }
 
-async function nativeTx(p: Party, messages: EncodeObject[], mode: "hybrid" | "classical" = "hybrid", gas = "800000"): Promise<string> {
+async function nativeTx(
+  p: Party,
+  messages: EncodeObject[],
+  mode: "hybrid" | "classical" = "hybrid",
+  gas = "800000",
+  extraTypes: [string, never][] = [],
+): Promise<string> {
   const info = await getJson<{ account: Record<string, unknown> }>(`/cosmos/auth/v1beta1/accounts/${p.acc.cosmos}`);
   if (!info) throw new Error(`${p.name} (${p.acc.cosmos}) does not exist on chain yet: fund it first`);
   const a = ((info.account.base_account ?? info.account) as Record<string, string>);
-  const signer = new EthNativeSigner(p.acc, { signMode: mode, rest: REST });
+  const signer = new EthNativeSigner(p.acc, { signMode: mode, rest: REST, registry: qorechainRegistry(extraTypes) });
   const transport = await StargateClient.connect(RPC);
   try {
     const res = await signer.signAndBroadcast(transport, {
@@ -258,6 +270,62 @@ async function titleByBl(bl: string): Promise<Title | null> {
   }
   const id = await pub.readContract({ address: target(), abi: ABI, functionName: "idByBl", args: [bl] });
   return id === 0n ? null : titleOf(Number(id));
+}
+
+// ---------------------------------------------------------------- currency
+
+const ERC20_ABI = [
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ type: "address" }, { type: "uint256" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
+  { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
+] as const satisfies Abi;
+
+/** The contract's payment currency: QOR, or an ERC-20 such as fUSD. */
+async function currency() {
+  const token = await pub.readContract({ address: target(), abi: ABI, functionName: "payToken" });
+  if (token === zeroAddress) return { token, symbol: "QOR", decimals: 18 };
+  const [symbol, decimals] = await Promise.all([
+    pub.readContract({ address: token, abi: ERC20_ABI, functionName: "symbol" }),
+    pub.readContract({ address: token, abi: ERC20_ABI, functionName: "decimals" }),
+  ]);
+  return { token, symbol, decimals };
+}
+
+async function balanceIn(token: Hex, who: Hex): Promise<bigint> {
+  return token === zeroAddress ? pub.getBalance({ address: who }) : pub.readContract({ address: token, abi: ERC20_ABI, functionName: "balanceOf", args: [who] });
+}
+
+/** MsgConvertCoin (cosmos.evm.erc20.v1): bank coin -> ERC-20 on the EVM lane.
+ *  Fields: coin = 1, receiver (0x) = 2, sender (qor1) = 3. Encoded by hand:
+ *  cosmjs-types has no erc20 module. */
+const MsgConvertCoin = {
+  encode(m: { coin: { denom: string; amount: string }; receiver: string; sender: string }, w = BinaryWriter.create()) {
+    Coin.encode(Coin.fromPartial(m.coin), w.uint32(10).fork()).ldelim();
+    w.uint32(18).string(m.receiver);
+    w.uint32(26).string(m.sender);
+    return w;
+  },
+  decode(): never {
+    throw new Error("decode not needed");
+  },
+  fromPartial<T>(m: T): T {
+    return m;
+  },
+};
+
+/** Make sure `to` holds `amount` of the ERC-20 form of `token`, converting
+ *  the relayer's bank coins (the faucet pays fest tokens as bank coins). */
+async function ensureErc20(token: Hex, to: Hex, amount: bigint): Promise<void> {
+  const have = await balanceIn(token, to);
+  if (have >= amount) return;
+  const relayer = await party("relayer");
+  const denom = `erc20:${getAddress(token)}`;
+  const need = (amount - have).toString();
+  const h = await nativeTx(relayer, [{ typeUrl: "/cosmos.evm.erc20.v1.MsgConvertCoin", value: { coin: { denom, amount: need }, receiver: to, sender: relayer.acc.cosmos } }], "hybrid", "800000", [["/cosmos.evm.erc20.v1.MsgConvertCoin", MsgConvertCoin as never]]);
+  console.log(c.d(`  converted ${need} ${denom} from the relayer's bank coins to ERC-20 for ${to}  ${tx(h)}`));
+  proof("convert", { denom, amount: need, receiver: to, tx: h, explorer: tx(h) });
+  await new Promise((ok) => setTimeout(ok, 7000));
 }
 
 // ------------------------------------------------------------------- proof
@@ -471,26 +539,41 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
     lastDeed = { id: Number(id), bl, container };
   },
 
-  /** The buyer locks the payment for a deed. */
-  async lock(id = "1", qor = "1") {
+  /** The buyer locks the payment for a deed, in the contract's currency. */
+  async lock(id = "1", amount = "1") {
     const buyer = await party("buyer");
-    process.env.WINDOW_VALUE_QOR = qor;
-    await ensureWindow(buyer, 2);
-    const h = await send(buyer, "lock", [BigInt(id)], parseEther(qor));
-    console.log(c.g(`buyer locked ${qor} QOR`) + ` against deed #${id}  ${tx(h)}`);
+    const cur = await currency();
+    const price = parseUnits(amount, cur.decimals);
+    if (cur.token === zeroAddress) {
+      process.env.WINDOW_VALUE_QOR = amount;
+      await ensureWindow(buyer, 2);
+      const h = await send(buyer, "lock", [BigInt(id), price], price);
+      console.log(c.g(`buyer locked ${amount} QOR`) + ` against deed #${id}  ${tx(h)}`);
+      return;
+    }
+    await ensureErc20(cur.token, buyer.acc.evm as Hex, price);
+    await ensureWindow(buyer, 3);
+    const w = wallet(buyer);
+    const approve = await w.writeContract({ address: cur.token, abi: ERC20_ABI, functionName: "approve", args: [target(), price] });
+    await pub.waitForTransactionReceipt({ hash: approve });
+    proof("approve", { from: "buyer", token: cur.token, amount: price.toString(), tx: approve, explorer: tx(approve) });
+    const h = await send(buyer, "lock", [BigInt(id), price]);
+    console.log(c.g(`buyer locked ${amount} ${cur.symbol}`) + ` against deed #${id}  ${tx(h)}`);
   },
 
   /** The exporter endorses: one tx pays the exporter and moves the title. */
   async settle(id = "1") {
     const [exporter, relayer] = await Promise.all([party("exporter"), party("relayer")]);
-    const before = await pub.getBalance({ address: exporter.acc.evm as Hex });
+    const cur = await currency();
+    const before = await balanceIn(cur.token, exporter.acc.evm as Hex);
     const message = await pub.readContract({ address: target(), abi: ABI, functionName: "endorseMessage", args: [BigInt(id)] });
     const sig = pqcSign(exporter.acc.pqc.secretKey, Buffer.from(message.slice(2), "hex"));
     console.log(`exporter endorses deed #${id} to the buyer with ML-DSA-87`);
     await ensureWindow(relayer);
     const h = await send(relayer, "settle", [BigInt(id), toHex(sig)]);
-    const after = await pub.getBalance({ address: exporter.acc.evm as Hex });
-    console.log(c.g(`settled in one tx`) + `: exporter +${formatEther(after - before)} QOR, title moved to the buyer  ${tx(h)}`);
+    const after = await balanceIn(cur.token, exporter.acc.evm as Hex);
+    console.log(c.g(`settled in one tx`) + `: exporter +${formatUnits(after - before, cur.decimals)} ${cur.symbol}, title moved to the buyer  ${tx(h)}`);
+    proof("payout", { to: "exporter", amount: (after - before).toString(), currency: cur.symbol });
   },
 
   /** The buyer surrenders the deed to collect the cargo. */
@@ -617,14 +700,14 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
     const [buyer, price, expires] = await pub.readContract({ address: target(), abi: ABI, functionName: "offers", args: [BigInt(id)] });
     console.log(c.b(`${MODE === "house" ? "CargoDeedHouse" : "CargoDeedLedger"} ${target()}`));
     console.log(`  deed #${id}: carrier ${carrier}, holder ${holder}, surrendered ${surrendered}`);
-    console.log(`  offer: ${buyer === "0x0000000000000000000000000000000000000000" ? "none" : `${formatEther(price)} QOR from ${buyer}, expires ${new Date(Number(expires) * 1000).toISOString()}`}`);
+    console.log(`  offer: ${buyer === "0x0000000000000000000000000000000000000000" ? "none" : `${formatUnits(price, (await currency()).decimals)} ${(await currency()).symbol} from ${buyer}, expires ${new Date(Number(expires) * 1000).toISOString()}`}`);
     const t = await titleOf(Number(id));
     console.log(c.b(MODE === "house" ? `Native cargodeed-registry ${registry()}` : "EVM title record"));
     console.log(JSON.stringify(t, null, 2));
   },
 
   /** The whole shipment, every step checked, every tx written to demo/proof. */
-  async e2e(qor = "1") {
+  async e2e(amount = "1") {
     const [exporter, buyer] = await Promise.all([party("exporter"), party("buyer")]);
     const expect = (ok: boolean, what: string) => {
       if (!ok) throw new Error(`check failed: ${what}`);
@@ -640,7 +723,7 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
     expect(t1?.holder === exporter.acc.evm.toLowerCase() && t1.status === "issued", `deed #${d.id} held by the exporter on the ${MODE === "house" ? "Native" : "EVM"} registry`);
 
     console.log(c.b("\n2. lock"));
-    await commands.lock(String(d.id), qor);
+    await commands.lock(String(d.id), amount);
     expect((await pub.readContract({ address: target(), abi: ABI, functionName: "offers", args: [BigInt(d.id)] }))[0].toLowerCase() === buyer.acc.evm.toLowerCase(), "the buyer's payment is locked");
 
     console.log(c.b("\n3. attacks (all must be refused)"));
@@ -665,7 +748,8 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
     await commands.surrender(String(d.id));
     const t3 = await titleOf(d.id);
     expect(t3?.status.toLowerCase() === "surrendered", "the deed is surrendered");
-    const after = await dryRun(buyer.acc.evm as Hex, "lock", [BigInt(d.id)], 1n);
+    const cur = await currency();
+    const after = await dryRun(buyer.acc.evm as Hex, "lock", [BigInt(d.id), 1n], cur.token === zeroAddress ? 1n : 0n);
     expect(after === "DeedSurrendered", `a surrendered deed can't be sold again (${after})`);
     proof("surrendered-resale", { deed: d.id, simulated: true, result: after });
 

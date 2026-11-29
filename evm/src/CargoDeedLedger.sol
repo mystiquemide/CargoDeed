@@ -37,6 +37,8 @@ contract CargoDeedLedger is CargoDeedCore {
     /// keccak256(container, upper case) => live deed id, cleared on surrender.
     mapping(bytes32 => uint256) public liveByContainer;
 
+    constructor(address payToken_) CargoDeedCore(payToken_) {}
+
     error DuplicateBl(string blNumber);
     error ContainerLive(string container);
     error HistoryFull(uint256 id);

@@ -16,6 +16,13 @@ interface IQorePQC {
         returns (bool registered, uint8 algorithmId, bytes memory pubkey, bool possessionProven);
 }
 
+/// The payment token, when the deed is paid in a stablecoin (fUSD on the testnet).
+interface IERC20 {
+    function transfer(address to, uint256 amount) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+    function balanceOf(address who) external view returns (uint256);
+}
+
 /// @title CargoDeedCore
 /// @notice Post-quantum electronic bills of lading. A CargoDeed is the title to
 /// one shipment.
@@ -31,6 +38,9 @@ interface IQorePQC {
 /// the signature authorises it, not the sender. A stolen or quantum-broken
 /// secp256k1 key alone moves nothing.
 ///
+/// The price is paid in `payToken` (an ERC-20 such as fUSD), or in QOR when
+/// `payToken` is the zero address.
+///
 /// This core holds the payment and the signature checks. Where the title is
 /// recorded is left to the concrete contract:
 ///   - CargoDeedHouse writes it to the Native-lane registry through the
@@ -41,6 +51,8 @@ abstract contract CargoDeedCore {
     IQorePQC internal constant PQC_KEYS = IQorePQC(0x0000000000000000000000000000000000000a02);
     /// How long a buyer's locked payment waits for the endorsement.
     uint64 public constant OFFER_TTL = 1 days;
+    /// The payment token; address(0) means QOR.
+    address public immutable payToken;
 
     struct Shipment {
         string blNumber;
@@ -92,10 +104,14 @@ abstract contract CargoDeedCore {
     error OfferExpired();
     error OfferLive();
     error NotBuyer();
-    error PriceTooHigh();
     error BuyerIsHolder();
     error TransferFailed();
+    error BadPayment();
     error Reentrancy();
+
+    constructor(address payToken_) {
+        payToken = payToken_;
+    }
 
     modifier nonReentrant() {
         if (locked != 1) revert Reentrancy();
@@ -153,16 +169,22 @@ abstract contract CargoDeedCore {
         emit Issued(id, carrier, holder, s.blNumber, s.docsHash);
     }
 
-    /// Lock the payment for a deed. The holder then has OFFER_TTL to endorse.
-    function lock(uint256 id) external payable nonReentrant {
+    /// Lock the payment for a deed: `price` in QOR (sent as value) or in the
+    /// payment token (approved beforehand). The holder then has OFFER_TTL to endorse.
+    function lock(uint256 id, uint128 price) external payable nonReentrant {
         Deed storage d = _live(id);
         if (offers[id].buyer != address(0)) revert OfferExists();
-        if (msg.value > type(uint128).max) revert PriceTooHigh();
         if (msg.sender == d.holder) revert BuyerIsHolder();
         uint64 expires = uint64(block.timestamp) + OFFER_TTL;
-        offers[id] = Offer({buyer: msg.sender, price: uint128(msg.value), expires: expires});
-        totalLocked += msg.value;
-        emit Locked(id, msg.sender, msg.value, expires);
+        offers[id] = Offer({buyer: msg.sender, price: price, expires: expires});
+        totalLocked += price;
+        if (payToken == address(0)) {
+            if (msg.value != price) revert BadPayment();
+        } else {
+            if (msg.value != 0) revert BadPayment();
+            _pull(msg.sender, price);
+        }
+        emit Locked(id, msg.sender, price, expires);
     }
 
     /// The holder's ML-DSA-87 endorsement: pay the holder and move the title to
@@ -180,9 +202,7 @@ abstract contract CargoDeedCore {
         d.holder = o.buyer;
         _recordTransfer(id, from, o.buyer, o.price);
         emit Settled(id, from, o.buyer, o.price);
-
-        (bool ok,) = payable(from).call{value: o.price}("");
-        if (!ok) revert TransferFailed();
+        _pay(from, o.price);
     }
 
     /// The holder surrenders the deed to collect the cargo. Terminal.
@@ -205,8 +225,7 @@ abstract contract CargoDeedCore {
         delete offers[id];
         totalLocked -= o.price;
         emit Refunded(id, o.buyer, o.price);
-        (bool ok,) = payable(o.buyer).call{value: o.price}("");
-        if (!ok) revert TransferFailed();
+        _pay(o.buyer, o.price);
     }
 
     // ------------------------------------------------------------ title hooks
@@ -221,6 +240,28 @@ abstract contract CargoDeedCore {
         d = deeds[id];
         if (d.holder == address(0)) revert UnknownDeed();
         if (d.surrendered) revert DeedSurrendered();
+    }
+
+    /// Pay `amount` of the payment token (or QOR) to `to`.
+    function _pay(address to, uint256 amount) private {
+        if (payToken == address(0)) {
+            (bool ok,) = payable(to).call{value: amount}("");
+            if (!ok) revert TransferFailed();
+        } else {
+            _tokenCall(abi.encodeCall(IERC20.transfer, (to, amount)));
+        }
+    }
+
+    function _pull(address from, uint256 amount) private {
+        _tokenCall(abi.encodeCall(IERC20.transferFrom, (from, address(this), amount)));
+    }
+
+    /// A token call must succeed and return true (or nothing, for older tokens).
+    function _tokenCall(bytes memory data) private {
+        (bool ok, bytes memory ret) = payToken.call(data);
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool))) || (ret.length == 0 && payToken.code.length == 0)) {
+            revert TransferFailed();
+        }
     }
 
     /// Check `sig` is `signer`'s ML-DSA-87 signature over `message`, then

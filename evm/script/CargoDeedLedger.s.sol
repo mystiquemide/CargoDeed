@@ -8,8 +8,9 @@ import {CargoDeedLedger} from "../src/CargoDeedLedger.sol";
 contract DeployCargoDeedLedger is Script {
     function run() external {
         vm.startBroadcast(vm.envUint("PRIVATE_KEY"));
-        CargoDeedLedger ledger = new CargoDeedLedger();
+        CargoDeedLedger ledger = new CargoDeedLedger(vm.envOr("PAY_TOKEN", address(0)));
         vm.stopBroadcast();
         console.log("CargoDeedLedger", address(ledger));
+        console.log("payToken", address(ledger.payToken()));
     }
 }

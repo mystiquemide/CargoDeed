@@ -9,7 +9,7 @@ import {CoreSuite} from "./utils/CoreSuite.sol";
 /// (the same rules the Native registry enforces).
 contract CargoDeedLedgerTest is CoreSuite {
     function _deploy() internal override returns (CargoDeedCore) {
-        return new CargoDeedLedger();
+        return new CargoDeedLedger(_token());
     }
 
     function ledger() internal view returns (CargoDeedLedger) {
@@ -67,7 +67,7 @@ contract CargoDeedLedgerTest is CoreSuite {
         uint256 id = _issue();
         address[2] memory who = [exporter, buyer];
         bytes[2] memory keys = [EXPORTER_KEY, BUYER_KEY];
-        vm.deal(exporter, 100 ether);
+        _fund(exporter, 100 ether);
         for (uint256 i; i < 32; ++i) {
             address to = who[(i + 1) % 2];
             _lock(id, to, 0);
@@ -78,5 +78,12 @@ contract CargoDeedLedgerTest is CoreSuite {
         bytes memory sig = _sig(keys[0], deed.endorseMessage(id));
         vm.expectRevert(abi.encodeWithSelector(CargoDeedLedger.HistoryFull.selector, id));
         deed.settle(id, sig);
+    }
+}
+
+/// The same suite with the price paid in a stablecoin (fUSD).
+contract CargoDeedLedgerUsdTest is CargoDeedLedgerTest {
+    function _useToken() internal pure override returns (bool) {
+        return true;
     }
 }

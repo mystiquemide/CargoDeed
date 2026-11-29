@@ -99,31 +99,56 @@ abstract contract CoreSuite is DeedTest {
 
     function test_LockRules() public {
         uint256 id = _issue();
-        vm.deal(exporter, 1 ether);
-        vm.prank(exporter);
+        _fund(exporter, 1 ether);
+        _prepareLock(exporter, 1 ether);
         vm.expectRevert(CargoDeedCore.BuyerIsHolder.selector);
-        deed.lock{value: 1 ether}(id);
+        deed.lock{value: _lockValue(1 ether)}(id, 1 ether);
 
         _lock(id, buyer, 1 ether);
-        vm.prank(buyer);
+        _prepareLock(buyer, 1 ether);
         vm.expectRevert(CargoDeedCore.OfferExists.selector);
-        deed.lock{value: 1 ether}(id);
+        deed.lock{value: _lockValue(1 ether)}(id, 1 ether);
 
+        _prepareLock(buyer, 1 ether);
         vm.expectRevert(CargoDeedCore.UnknownDeed.selector);
-        deed.lock{value: 1 ether}(99);
+        deed.lock{value: _lockValue(1 ether)}(99, 1 ether);
         assertEq(deed.totalLocked(), 1 ether);
+    }
+
+    function test_LockNeedsTheExactPayment() public {
+        uint256 id = _issue();
+        if (_useToken()) {
+            // QOR sent alongside a token payment is refused.
+            vm.deal(buyer, 1 ether);
+            _prepareLock(buyer, 1 ether);
+            vm.expectRevert(CargoDeedCore.BadPayment.selector);
+            deed.lock{value: 1}(id, 1 ether);
+            // No allowance: the token transfer fails, nothing is locked.
+            vm.prank(buyer);
+            usd.approve(address(deed), 0);
+            vm.prank(buyer);
+            vm.expectRevert();
+            deed.lock(id, 1 ether);
+        } else {
+            vm.prank(buyer);
+            vm.expectRevert(CargoDeedCore.BadPayment.selector);
+            deed.lock{value: 1 ether - 1}(id, 1 ether);
+        }
+        (address b,,) = deed.offers(id);
+        assertEq(b, address(0));
+        assertEq(deed.totalLocked(), 0);
     }
 
     // ----------------------------------------------------------------- settle
 
     function test_SettlePaysTheExporterAndMovesTheTitle() public {
         uint256 id = _issue();
-        uint256 before = exporter.balance;
+        uint256 before = _bal(exporter);
         _lock(id, buyer, 5 ether);
         _settle(id, EXPORTER_KEY);
 
-        assertEq(exporter.balance, before + 5 ether);
-        assertEq(address(deed).balance, 0);
+        assertEq(_bal(exporter), before + 5 ether);
+        assertEq(_bal(address(deed)), 0);
         assertEq(deed.totalLocked(), 0);
         assertEq(_holder(id), buyer);
         (address offerBuyer,,) = deed.offers(id);
@@ -142,7 +167,7 @@ abstract contract CoreSuite is DeedTest {
 
         // A new offer at a lower price: the old endorsement does not fit it.
         address cheap = makeAddr("cheap");
-        vm.deal(cheap, 1 ether);
+        _fund(cheap, 1 ether);
         _lock(id, cheap, 0.1 ether);
         vm.expectRevert(CargoDeedCore.BadPqcSignature.selector);
         deed.settle(id, sig);
@@ -169,12 +194,12 @@ abstract contract CoreSuite is DeedTest {
         _settle(id, EXPORTER_KEY);
         address second = makeAddr("second");
         pqc.setKey(second, hex"c0ffee04", true);
-        vm.deal(second, 10 ether);
-        uint256 before = buyer.balance;
+        _fund(second, 10 ether);
+        uint256 before = _bal(buyer);
         _lock(id, second, 4 ether);
         _settle(id, BUYER_KEY);
         assertEq(_holder(id), second);
-        assertEq(buyer.balance, before + 4 ether);
+        assertEq(_bal(buyer), before + 4 ether);
     }
 
     // ----------------------------------------------------------------- refund
@@ -191,10 +216,10 @@ abstract contract CoreSuite is DeedTest {
         vm.expectRevert(CargoDeedCore.NotBuyer.selector);
         deed.refund(id);
 
-        uint256 before = buyer.balance;
+        uint256 before = _bal(buyer);
         vm.prank(buyer);
         deed.refund(id);
-        assertEq(buyer.balance, before + 2 ether);
+        assertEq(_bal(buyer), before + 2 ether);
         assertEq(deed.totalLocked(), 0);
 
         vm.prank(buyer);
@@ -212,9 +237,9 @@ abstract contract CoreSuite is DeedTest {
         (,, bool surrendered) = deed.deeds(id);
         assertTrue(surrendered);
 
-        vm.prank(buyer);
+        _prepareLock(buyer, 1 ether);
         vm.expectRevert(CargoDeedCore.DeedSurrendered.selector);
-        deed.lock{value: 1 ether}(id);
+        deed.lock{value: _lockValue(1 ether)}(id, 1 ether);
         vm.expectRevert(CargoDeedCore.DeedSurrendered.selector);
         deed.surrender(id, hex"00");
     }
@@ -240,11 +265,11 @@ abstract contract CoreSuite is DeedTest {
     function testFuzz_SettleConservesValue(uint128 price) public {
         price = uint128(bound(price, 0, 1_000_000 ether));
         uint256 id = _issue();
-        uint256 before = exporter.balance;
+        uint256 before = _bal(exporter);
         _lock(id, buyer, price);
         _settle(id, EXPORTER_KEY);
-        assertEq(exporter.balance - before, price);
-        assertEq(address(deed).balance, 0);
+        assertEq(_bal(exporter) - before, price);
+        assertEq(_bal(address(deed)), 0);
         assertEq(deed.totalLocked(), 0);
     }
 

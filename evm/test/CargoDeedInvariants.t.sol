@@ -64,7 +64,7 @@ contract Handler is Test {
         if (gone || existing != address(0) || b == holder) return;
         uint256 p = uint256(price) % 50 ether;
         vm.prank(b);
-        deed.lock{value: p}(id);
+        deed.lock{value: p}(id, uint128(p));
     }
 
     function settle(uint256 idSeed) external {
@@ -111,7 +111,7 @@ contract CargoDeedInvariantsTest is Test {
         vm.etch(address(0x0A01), address(new FakePQC()).code);
         vm.etch(address(0x0A02), address(0x0A01).code);
         vm.etch(address(0x0901), address(new FakeBridge()).code);
-        deed = new CargoDeedLedger();
+        deed = new CargoDeedLedger(address(0));
         handler = new Handler(deed, FakePQC(address(0x0A02)));
         targetContract(address(handler));
     }

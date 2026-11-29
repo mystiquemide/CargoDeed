@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {CargoDeedCore} from "../../src/CargoDeedCore.sol";
-import {FakePQC, FakeBridge} from "./Fakes.sol";
+import {FakePQC, FakeBridge, MockUSD} from "./Fakes.sol";
 
 /// Shared setup and helpers. Concrete suites pick the contract under test.
 abstract contract DeedTest is Test {
@@ -20,6 +20,17 @@ abstract contract DeedTest is Test {
     bytes constant BUYER_KEY = hex"c0ffee03";
     bytes32 constant DOCS = keccak256("sealed trade documents");
 
+    /// The payment token under test: address(0) for QOR, a MockUSD for fUSD.
+    MockUSD usd;
+
+    function _useToken() internal view virtual returns (bool) {
+        return false;
+    }
+
+    function _token() internal view returns (address) {
+        return _useToken() ? address(usd) : address(0);
+    }
+
     function _deploy() internal virtual returns (CargoDeedCore);
 
     function setUp() public virtual {
@@ -32,8 +43,9 @@ abstract contract DeedTest is Test {
         pqc.setKey(carrier, CARRIER_KEY, true);
         pqc.setKey(exporter, EXPORTER_KEY, true);
         pqc.setKey(buyer, BUYER_KEY, true);
+        if (_useToken()) usd = new MockUSD();
         deed = _deploy();
-        vm.deal(buyer, 1_000_000 ether);
+        _fund(buyer, 1_000_000 ether);
     }
 
     function _sig(bytes memory pubkey, bytes memory message) internal pure returns (bytes memory) {
@@ -66,9 +78,33 @@ abstract contract DeedTest is Test {
         return _issue(_shipment());
     }
 
-    function _lock(uint256 id, address who, uint256 price) internal {
+    /// Give `who` `amount` of the payment currency.
+    function _fund(address who, uint256 amount) internal {
+        if (_useToken()) usd.mint(who, amount);
+        else vm.deal(who, who.balance + amount);
+    }
+
+    /// `who`'s balance in the payment currency.
+    function _bal(address who) internal view returns (uint256) {
+        return _useToken() ? usd.balanceOf(who) : who.balance;
+    }
+
+    /// Approve (for a token) and prank, so the next call is `who`'s lock.
+    function _prepareLock(address who, uint256 price) internal {
+        if (_useToken()) {
+            vm.prank(who);
+            usd.approve(address(deed), price);
+        }
         vm.prank(who);
-        deed.lock{value: price}(id);
+    }
+
+    function _lockValue(uint256 price) internal view returns (uint256) {
+        return _useToken() ? 0 : price;
+    }
+
+    function _lock(uint256 id, address who, uint256 price) internal {
+        _prepareLock(who, price);
+        deed.lock{value: _lockValue(price)}(id, uint128(price));
     }
 
     function _settle(uint256 id, bytes memory holderKey) internal {

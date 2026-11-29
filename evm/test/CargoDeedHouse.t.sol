@@ -10,7 +10,7 @@ contract CargoDeedHouseTest is CoreSuite {
     string constant REGISTRY = "qor1l0uehljc7y0eg68s34nx4n350kqz69x8pj88c05lt2qrgqymqdusgwp8z0";
 
     function _deploy() internal override returns (CargoDeedCore) {
-        return new CargoDeedHouse(REGISTRY);
+        return new CargoDeedHouse(REGISTRY, _token());
     }
 
     function house() internal view returns (CargoDeedHouse) {
@@ -81,14 +81,14 @@ contract CargoDeedHouseTest is CoreSuite {
         uint256 id = _issue();
         _lock(id, buyer, 5 ether);
         bytes memory sig = _sig(EXPORTER_KEY, deed.endorseMessage(id));
-        uint256 before = exporter.balance;
+        uint256 before = _bal(exporter);
 
         bridge.setRefuse(true);
         vm.expectRevert();
         deed.settle(id, sig);
 
         // Nothing moved: no payment, no title change, the offer still stands.
-        assertEq(exporter.balance, before);
+        assertEq(_bal(exporter), before);
         assertEq(_holder(id), exporter);
         (address offerBuyer, uint128 price,) = deed.offers(id);
         assertEq(offerBuyer, buyer);
@@ -125,5 +125,12 @@ contract CargoDeedHouseTest is CoreSuite {
         bytes memory sig = _sig(CARRIER_KEY, deed.issueMessage(s, carrier, exporter));
         vm.expectRevert(CargoDeedHouse.BridgeNotActive.selector);
         deed.issue(s, carrier, exporter, sig);
+    }
+}
+
+/// The same suite with the price paid in a stablecoin (fUSD).
+contract CargoDeedHouseUsdTest is CargoDeedHouseTest {
+    function _useToken() internal pure override returns (bool) {
+        return true;
     }
 }

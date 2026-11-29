@@ -17,7 +17,7 @@ contract Reenterer {
     }
 
     function lockOn(uint256 id) external payable {
-        deed.lock{value: msg.value}(id);
+        deed.lock{value: msg.value}(id, uint128(msg.value));
     }
 
     function disarm() external {
@@ -37,7 +37,7 @@ contract Reenterer {
 
 contract CargoDeedReentrancyTest is DeedTest {
     function _deploy() internal override returns (CargoDeedCore) {
-        return new CargoDeedLedger();
+        return new CargoDeedLedger(address(0));
     }
 
     function test_HolderReenteringOnPaymentUndoesTheSettlement() public {

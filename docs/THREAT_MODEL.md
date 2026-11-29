@@ -40,6 +40,7 @@ CargoDeed protects one asset: the title to a shipment. Whoever holds the deed ow
 | T15 | The documents are swapped after the deed is issued | The deed stores the envelope's SHA-256. One changed bit breaks both the hash and the decryption. | `docs_hash` | `pnpm deed tamper`, `pnpm deed open` (hash checked against the deed) |
 | T16 | Reentrancy during payment | `nonReentrant` on every state-changing function. State and the title write happen before the payment. | `CargoDeedCore` | `test_HolderReenteringOnPaymentUndoesTheSettlement`, `test_BuyerReenteringOnRefundGetsNothingExtra` |
 | T17 | The buyer's money is stuck if the holder never endorses | `refund` after `OFFER_TTL` (1 day). The buyer can't pull the money back while the holder may be signing. | `refund` | `test_RefundOnlyAfterExpiryAndOnlyToTheBuyer`, `pnpm deed attacks` (5) |
+| T18 | A lock that doesn't actually pay | The price is pulled with `transferFrom` (fUSD) or must equal the QOR sent; a token call must succeed and return true, and QOR sent with a token lock is refused | `CargoDeedCore.lock`, `_tokenCall` | `test_LockNeedsTheExactPayment`, `testFuzz_SettleConservesValue` in both currencies |
 
 ## Out of scope
 

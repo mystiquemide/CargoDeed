@@ -4,13 +4,13 @@
 # Uses QoreChain's read-only `qore` CLI (the same tools as @qorechain/mcp):
 # nothing is signed or sent. Every line can be repeated by hand.
 #
-#   pnpm verify [deed id]        default: deed 1 on CargoDeedLedger
+#   pnpm verify [deed id]        default: deed 2 on CargoDeedLedger (the fUSD shipment)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-ID="${1:-1}"
-LEDGER="${LEDGER_ADDRESS:-0x817a3D3b3F8b3B07fbC9240c7fD717666879a2C2}"
-HOUSE="${HOUSE_ADDRESS:-0x81824F1F8932D22ff20866807f3b888D53f67E5f}"
+ID="${1:-2}"
+LEDGER="${LEDGER_ADDRESS:-0x3D2f77E0EF5a3CCBF98e6BA5bF6E10AD3bF0fA88}"
+HOUSE="${HOUSE_ADDRESS:-0x26390E0dbb2DAfB2dFBF39A495c1E7AbD03b4968}"
 CARRIER=qor1u0ueuenejm0rflp4wtkk0u48vg37tex3xmjkf5
 EXPORTER=qor1fpvcqdfkax5mv37jkg3gkx4wcqegej08x6m0dh
 BUYER=qor12med88m62z3fslxccaf3fj279kknsu3js7ep94
@@ -29,13 +29,19 @@ qore read-contract --to "$LEDGER" --function "deeds(uint256)" --arg "$ID" \
   --returns address --returns address --returns bool | sed -n '/decoded:/,$p'
 
 echo
-echo "== 3. The bill of lading index: bill CDGH2611291048140 maps to deed 1, forever (a cloned bill is refused)"
-qore read-contract --to "$LEDGER" --function "idByBl(string)" --arg "CDGH2611291048140" --returns uint256 | sed -n '/decoded:/,$p'
+echo "== 3. The bill of lading index: bill CDGH2611291225420 maps to deed 2, forever (a cloned bill is refused)"
+qore read-contract --to "$LEDGER" --function "idByBl(string)" --arg "CDGH2611291225420" --returns uint256 | sed -n '/decoded:/,$p'
 echo "   deeds issued on the Ledger so far:"
 qore read-contract --to "$LEDGER" --function "deedCount()" --returns uint256 | sed -n '/decoded:/,$p'
 
 echo
-echo "== 4. Payment still locked in each contract (0 when every offer is settled or refunded)"
+echo "== 4a. The settlement currency: fUSD (0x97143B77...)"
+qore read-contract --to "$LEDGER" --function "payToken()" --returns address | sed -n '/decoded:/,$p'
+echo "   the exporter's fUSD after the sale:"
+qore read-contract --to 0x97143B771D34ddb9130b807b135Ae675A5a963CA --function "balanceOf(address)" --arg 0x4859803536e9A9B647d2B2228B1aAec0328cc9e7 --returns uint256 | sed -n '/decoded:/,$p'
+
+echo
+echo "== 4b. Payment still locked in each contract (0 when every offer is settled or refunded)"
 for c in "$LEDGER" "$HOUSE"; do
   qore read-contract --to "$c" --function "totalLocked()" --returns uint256 | sed -n '/decoded:/,$p'
 done

@@ -22,7 +22,7 @@ contract CargoDeedHouse is CargoDeedCore {
     error BridgeCallFailed(bytes reason);
     error BridgeNotActive();
 
-    constructor(string memory registry_) {
+    constructor(string memory registry_, address payToken_) CargoDeedCore(payToken_) {
         registry = registry_;
     }
 

@@ -4,11 +4,11 @@
 Own the cargo. Pay and transfer in one transaction.
 
 [![ci](https://github.com/mystiquemide/CargoDeed/actions/workflows/ci.yml/badge.svg)](https://github.com/mystiquemide/CargoDeed/actions/workflows/ci.yml)
-![tests](https://img.shields.io/badge/tests-79%20passing-2ea44f)
+![tests](https://img.shields.io/badge/tests-142%20passing-2ea44f)
 ![network](https://img.shields.io/badge/QoreChain-diana%20testnet-6b46c1)
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-CargoDeed is a post-quantum electronic bill of lading on [QoreChain](https://www.qorechain.io). Each shipment gets one deed: the title to the cargo. Only an ML-DSA-87 signature can issue, transfer or surrender it, and the buyer's payment and the title move in the same transaction, so nobody ever holds the money without the title or the title without the money.
+CargoDeed is a post-quantum electronic bill of lading on [QoreChain](https://www.qorechain.io). Each shipment gets one deed: the title to the cargo. Only an ML-DSA-87 signature can issue, transfer or surrender it, and the buyer's stablecoin payment and the title move in the same transaction, so nobody ever holds the money without the title or the title without the money.
 
 Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Live on the `qorechain-diana` testnet.
 
@@ -30,9 +30,12 @@ Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Liv
 
 | Contract | Address | What it is |
 |---|---|---|
-| `CargoDeedHouse` | [`0x81824F1F8932D22ff20866807f3b888D53f67E5f`](https://explore.qore.network/address/0x81824F1F8932D22ff20866807f3b888D53f67E5f?network=testnet) | Cross-VM: payment on EVM, title on the Native registry |
+| `CargoDeedHouse` | [`0x26390E0dbb2DAfB2dFBF39A495c1E7AbD03b4968`](https://explore.qore.network/address/0x26390E0dbb2DAfB2dFBF39A495c1E7AbD03b4968?network=testnet) | Cross-VM: payment and signature checks on EVM, title on the Native registry |
 | `cargodeed-registry` | `qor1l0uehljc7y0eg68s34nx4n350kqz69x8pj88c05lt2qrgqymqdusgwp8z0` | Native title registry (CosmWasm), stored by governance |
-| `CargoDeedLedger` | [`0x817a3D3b3F8b3B07fbC9240c7fD717666879a2C2`](https://explore.qore.network/address/0x817a3D3b3F8b3B07fbC9240c7fD717666879a2C2?network=testnet) | The same rules with the title on the EVM lane |
+| `CargoDeedLedger` | [`0x3D2f77E0EF5a3CCBF98e6BA5bF6E10AD3bF0fA88`](https://explore.qore.network/address/0x3D2f77E0EF5a3CCBF98e6BA5bF6E10AD3bF0fA88?network=testnet) | The same rules with the title on the EVM lane |
+| fUSD (payment token) | [`0x97143B771D34ddb9130b807b135Ae675A5a963CA`](https://explore.qore.network/address/0x97143B771D34ddb9130b807b135Ae675A5a963CA?network=testnet) | The testnet's "Fest USD" stablecoin, 6 decimals |
+
+Earlier versions, kept for their proof runs: `CargoDeedLedger` v1 settling in QOR, [`0x817a3D3b…`](https://explore.qore.network/address/0x817a3D3b3F8b3B07fbC9240c7fD717666879a2C2?network=testnet).
 
 Video: _added at submission_
 
@@ -51,7 +54,7 @@ One deed per shipment:
 
 1. **Issue.** The carrier signs the deed with ML-DSA-87. A bill number that was ever used before is refused, and so is a second live deed for the same container. That's how cloned bills are stopped.
 2. **Seal the documents.** The commercial invoice, packing list and certificate of origin are encrypted on the exporter's machine with ML-KEM-1024 to the buyer's QoreChain address. Only the envelope's SHA-256 goes on chain, inside the deed.
-3. **Lock.** The buyer locks the price.
+3. **Lock.** The buyer locks the price in fUSD, a dollar stablecoin on the testnet.
 4. **Settle.** The exporter signs the endorsement with ML-DSA-87. One transaction checks the signature with `pqcVerify`, pays the exporter and moves the title. If any part fails, all of it is undone.
 5. **Surrender.** The buyer opens the documents, checks them against the deed and surrenders it to collect the cargo. A surrendered deed never moves again.
 
@@ -114,7 +117,7 @@ sequenceDiagram
     participant P as pqcKeyStatus / pqcVerify
     participant N as cargodeed-registry (Native)
 
-    B->>H: lock(id) with the price
+    B->>H: approve fUSD, then lock(id, price)
     H-->>B: Locked
     E->>H: endorseMessage(id) (view)
     H-->>E: bytes binding chain, contract, deed, holder, buyer, price, nonce
@@ -127,7 +130,7 @@ sequenceDiagram
     P-->>H: true
     H->>N: executeCrossVMCall: transfer {id, from, to, price}
     N-->>H: ok (refuses if the exporter isn't the holder)
-    H->>E: pay the price
+    H->>E: pay the price in fUSD
     Note over H,N: one transaction: if any step fails, all of it is undone
 ```
 
@@ -174,6 +177,7 @@ Native code on QoreChain can only be stored by governance, and `MsgStoreCode` si
 | `@qorechain/sdk` | Unified accounts, key registration, windows, proposals, ML-DSA-87 signing | everywhere |
 | `@qorechain/qoresign` | The eth_secp256k1 classical key for recipient cards | `pnpm deed setup` |
 | `create-qorechain-dapp` | Scaffolded the Foundry and CosmWasm projects | `evm/`, `native/` |
+| Fest stablecoin fUSD and the ERC-20 module | Settlement currency; the faucet's bank coins are converted to the ERC-20 form with `MsgConvertCoin` before the buyer approves and locks | [`CargoDeedCore`](evm/src/CargoDeedCore.sol) `payToken`, `ensureErc20` in [`cargodeed.ts`](evm/scripts/cargodeed.ts) |
 | QoreScan | CycloneDX 1.6 cryptographic inventory (CBOM) of the contracts and every party's keys, mapped to FINMA Guidance 05/2026 | [`docs/cbom/`](docs/cbom), `pnpm cbom` |
 | `qore` CLI and `@qorechain/mcp` | Read-only, independent checks of the deeds, keys and transactions, from a terminal or an AI assistant | [`evm/scripts/verify.sh`](evm/scripts/verify.sh), `pnpm verify`, [`.mcp.json`](.mcp.json) |
 
@@ -199,17 +203,18 @@ All threats and defences, each mapped to the test or command that checks it: [do
 
 ## Proof on testnet
 
-### Full shipment, run 1 (`CargoDeedLedger`)
+### A full shipment settled in fUSD (`CargoDeedLedger`)
 
-Run with `CARGODEED_MODE=ledger pnpm deed e2e`. The complete log, with every result, is in [`demo/proof/`](demo/proof).
+Run with `CARGODEED_MODE=ledger pnpm deed e2e 250`. The complete log, with every result, is in [`demo/proof/`](demo/proof).
 
 | Step | Result | Transaction |
 |---|---|---|
 | Real `pqcVerify`, each party's own ML-DSA-87 signature | accepted (3 of 3) | read-only call |
 | Real `pqcVerify`, a forged ML-DSA-87 and a classical secp256k1 signature | refused (6 of 6) | read-only call |
 | Seal the trade documents to the buyer and exporter | 4,141-byte ML-KEM-1024 envelope | [`demo/documents`](demo/documents) |
-| Carrier issues deed #1 (4,627-byte signature over 352 bytes) | issued | [0x71cd683e…](https://explore.qore.network/tx/0x71cd683e81542ab5ee515d80c0c7b1437a7d4e8de94af19595e510900f2f9ca7?network=testnet) |
-| Buyer locks 1 QOR | locked | [0xaeca4881…](https://explore.qore.network/tx/0xaeca4881edcad9940d503b209b9d6ac7089c610f72754397570390d0601d3d97?network=testnet) |
+| Carrier issues deed #2 (4,627-byte signature over 352 bytes) | issued | [0x39022aca…](https://explore.qore.network/tx/0x39022acafd430ec9be2b30c1726417a6f2ae51e1781890c9f6f7589424a609f5?network=testnet) |
+| Convert 250 fUSD from bank coins to ERC-20 for the buyer (`MsgConvertCoin`, hybrid-signed) | converted | [AB5A3E20…](https://explore.qore.network/tx/AB5A3E20D57B094C30BA0CAEF5FB2BAC72B7EFFA9E69D60A64C14838CFDD41B8?network=testnet) |
+| Buyer approves and locks 250 fUSD | locked | [approve](https://explore.qore.network/tx/0x103b067b1f0b16c4853ff00f29c4deb00d948ff770f69e226ba9e7d1ab148807?network=testnet), [lock](https://explore.qore.network/tx/0xcdc948232c30491612d74043e896c856b0ca73fd2287932214880bf3a3ee7a8b?network=testnet) |
 | Endorse with the holder's classical key only | refused: `BadPqcSignature` | simulated |
 | Endorse with an attacker's own ML-DSA-87 key | refused: `BadPqcSignature` | simulated |
 | The buyer endorses the deed to themself | refused: `BadPqcSignature` | simulated |
@@ -219,14 +224,16 @@ Run with `CARGODEED_MODE=ledger pnpm deed e2e`. The complete log, with every res
 | A second live deed for the same container | refused: `ContainerLive` | simulated |
 | A deed whose goods field injects JSON | refused: `BadField` | simulated |
 | The exporter issues a deed in the carrier's name | refused: `BadPqcSignature` | simulated |
-| Exporter endorses: 1 QOR paid and title moved in one tx | settled | [0x150702ba…](https://explore.qore.network/tx/0x150702bac18bd788f59b40f2d53eb484f81d8ff71d1e2c34e2866b6ccffd8bbf?network=testnet) |
+| Exporter endorses: 250 fUSD paid and title moved in one tx | settled | [0x2aa0bc9a…](https://explore.qore.network/tx/0x2aa0bc9aed5753f3048290bb27d646e5b1dd3620732dadfb0afe6cd2a58a740b?network=testnet) |
 | Buyer opens the documents, hash matches the deed | opened, match | local |
 | One flipped bit in the envelope | refused: `DECRYPTION_FAILED` | local |
 | The carrier (not a recipient) opens the documents | refused: `NOT_A_RECIPIENT` | local |
-| Buyer surrenders the deed | surrendered | [0x77ca06b2…](https://explore.qore.network/tx/0x77ca06b2b3f80bf108a7f7181b6adbab35d9f0e2323f8d11e258780b2b4e3104?network=testnet) |
+| Buyer surrenders the deed | surrendered | [0xa6c773ce…](https://explore.qore.network/tx/0xa6c773ce165c686066d4c307940fd103a710fdf3249ce2b2399a69b41be790d4?network=testnet) |
 | Lock a surrendered deed | refused: `DeedSurrendered` | simulated |
 
-Run 2 repeated the shipment with a 0.5 QOR payment and gas estimation: [issue](https://explore.qore.network/tx/0xa717c7ab5633485e6d3b0bb3a1319a3c1bbb139f390cdd958ca7ebf9959e9232?network=testnet), [lock](https://explore.qore.network/tx/0xa313411623384b405c1852892e9712de3ff37d820111bb85bf57955e4d529bb5?network=testnet), [settle](https://explore.qore.network/tx/0x7d9353468433839c2bbab5cdb50a8951abac16d91f46a6eef586dadf1fa809c4?network=testnet), [surrender](https://explore.qore.network/tx/0xa65162a691b29853eb7ae4ce04e902cbf18ba040b7ee9d6e07c181494a2d7362?network=testnet), with the same nine attacks refused.
+Two earlier shipments settled in QOR on `CargoDeedLedger` v1, with the same nine attacks refused each time:
+run 1 ([issue](https://explore.qore.network/tx/0x71cd683e81542ab5ee515d80c0c7b1437a7d4e8de94af19595e510900f2f9ca7?network=testnet), [lock](https://explore.qore.network/tx/0xaeca4881edcad9940d503b209b9d6ac7089c610f72754397570390d0601d3d97?network=testnet), [settle](https://explore.qore.network/tx/0x150702bac18bd788f59b40f2d53eb484f81d8ff71d1e2c34e2866b6ccffd8bbf?network=testnet), [surrender](https://explore.qore.network/tx/0x77ca06b2b3f80bf108a7f7181b6adbab35d9f0e2323f8d11e258780b2b4e3104?network=testnet)) and
+run 2 ([issue](https://explore.qore.network/tx/0xa717c7ab5633485e6d3b0bb3a1319a3c1bbb139f390cdd958ca7ebf9959e9232?network=testnet), [lock](https://explore.qore.network/tx/0xa313411623384b405c1852892e9712de3ff37d820111bb85bf57955e4d529bb5?network=testnet), [settle](https://explore.qore.network/tx/0x7d9353468433839c2bbab5cdb50a8951abac16d91f46a6eef586dadf1fa809c4?network=testnet), [surrender](https://explore.qore.network/tx/0xa65162a691b29853eb7ae4ce04e902cbf18ba040b7ee9d6e07c181494a2d7362?network=testnet)).
 
 ### Check it without our scripts
 
@@ -249,20 +256,20 @@ Run 2 repeated the shipment with a 0.5 QOR payment and gas estimation: [issue](h
 
 ## Tests
 
-79 tests, all passing in CI. The EVM suites run against fake PQC precompiles and a fake bridge, because Foundry's local EVM has neither; real ML-DSA-87 signatures against the real precompiles are covered by `pnpm deed selftest` and the end-to-end run above.
+142 tests, all passing in CI. The shared core suite and each contract's own suite run twice, once settling in QOR and once in an ERC-20 stablecoin. The EVM suites run against fake PQC precompiles and a fake bridge, because Foundry's local EVM has neither; real ML-DSA-87 signatures against the real precompiles are covered by `pnpm deed selftest` and the end-to-end run above.
 
 | Suite | Tests | What it covers |
 |---|---|---|
-| Shared core, run against `CargoDeedHouse` | 18 + 4 fuzz | Classical, forged, wrong-signer and unproven-key refusals; replay; every signed field; bad identifiers and JSON injection; lock rules; resale chain; refunds; surrender rules |
-| Shared core, run against `CargoDeedLedger` | 18 + 4 fuzz | The same, against the EVM-only title |
-| `CargoDeedHouse` only | 9 | The exact JSON sent to the Native registry for each action; issue, settle and surrender undone when the Native side refuses; one bridge call per action; inactive bridge is an error |
-| `CargoDeedLedger` only | 6 | Cloned bills, live containers, container reuse after surrender, bounded transfer history |
+| Shared core, run against `CargoDeedHouse` (QOR and fUSD) | 2 × (19 + 4 fuzz) | Classical, forged, wrong-signer and unproven-key refusals; replay; every signed field; bad identifiers and JSON injection; exact payment and token allowance; lock rules; resale chain; refunds; surrender rules |
+| Shared core, run against `CargoDeedLedger` (QOR and fUSD) | 2 × (19 + 4 fuzz) | The same, against the EVM-only title |
+| `CargoDeedHouse` only (QOR and fUSD) | 2 × 9 | The exact JSON sent to the Native registry for each action; issue, settle and surrender undone when the Native side refuses; one bridge call per action; inactive bridge is an error |
+| `CargoDeedLedger` only (QOR and fUSD) | 2 × 6 | Cloned bills, live containers, container reuse after surrender, bounded transfer history |
 | Invariants | 4 | Over 6,400 random calls: the contract's balance equals the locked payments, locked payments equal the open offers, deeds stay consistent, no value is created or lost |
 | Reentrancy | 2 | A holder and a buyer that try to re-enter on payment: refused and fully undone |
 | `cargodeed-registry` (Rust) | 14 | Controller-only writes, cloned bills, live containers, holder checks, terminal surrender, field validation, address normalisation, bounded history, queries |
 
 ```sh
-cd evm && forge test          # 65 tests
+cd evm && forge test          # 128 tests
 cd native && cargo test       # 14 tests
 ```
 
@@ -276,19 +283,19 @@ The fuzz tests cover payment conservation for any price, signatures over any oth
 |---|---|---|
 | `issueMessage(s, carrier, holder)` | anyone (view) | The exact bytes the carrier signs |
 | `issue(s, carrier, holder, carrierSig)` | anyone | Verifies the carrier's ML-DSA-87 signature, creates the deed, records the title |
-| `lock(id)` payable | buyer | Locks the price for 24 hours |
+| `lock(id, price)` | buyer | Locks the price for 24 hours: in `payToken` (approved first), or in QOR sent as value when `payToken` is zero |
 | `endorseMessage(id)` | anyone (view) | The exact bytes the holder signs to sell to the locked buyer |
 | `settle(id, holderSig)` | anyone | Verifies the holder's signature, records the transfer, pays the holder |
 | `surrenderMessage(id)` | anyone (view) | The exact bytes the holder signs to surrender |
 | `surrender(id, holderSig)` | anyone | Verifies the holder's signature, marks the deed surrendered |
 | `refund(id)` | buyer | Takes the payment back after the offer expired |
-| `deeds(id)`, `offers(id)`, `nonces(a)`, `deedCount()`, `totalLocked()` | anyone (view) | State |
+| `deeds(id)`, `offers(id)`, `nonces(a)`, `deedCount()`, `totalLocked()`, `payToken()` | anyone (view) | State |
 
 `CargoDeedHouse` adds `registry()`, `probeAtomicity()` (always reverts after a Native refusal, to show atomicity) and the bridge writes. `CargoDeedLedger` adds `record(id)`, `history(id)`, `idByBl(bl)` and the registry rules.
 
 `cargodeed-registry` (Native): execute `issue`, `transfer`, `surrender`, `fail` (controller only); query `config`, `deed`, `by_bl`, `count`, `latest`.
 
-Gas on the testnet, with the real ML-DSA-87 verification (run 2 receipts): `issue` 574,940, `lock` 95,625, `settle` 311,471, `surrender` 215,585. A `pqcVerify` of a 4,627-byte signature is most of `issue`, `settle` and `surrender`; `issue` also stores the shipment record.
+Gas on the testnet, with the real ML-DSA-87 verification (fUSD run receipts): `issue` 574,892, `lock` 125,408 (including the token transfer), `settle` 348,118 (including the payout), `surrender` 232,817. Verifying a 4,627-byte ML-DSA-87 signature is most of `issue`, `settle` and `surrender`; `issue` also stores the shipment record.
 
 ## Run it yourself
 
@@ -360,7 +367,7 @@ To deploy your own copy: in `native/`, `pnpm propose-store`, wait for the vote, 
 ## Limitations
 
 - **Testnet prototype.** Nothing here is audited. The bridge and the Native registry run on `qorechain-diana` only, and cross-VM calls are paused on mainnet.
-- **Payment in QOR.** The demo settles in test QOR. Settling in a stablecoin (fUSD exists on the testnet) is a small change to `lock` and `settle`.
+- **Test money.** fUSD is the testnet's fest stablecoin, with no value and no link to a real dollar. A production version would settle in a regulated stablecoin.
 - **A signature isn't an inspection.** CargoDeed proves who issued and who holds a deed. It can't prove what's inside the container.
 - **Legal status.** An electronic bill of lading is a title document only where the law recognises it (UNCITRAL MLETR, the UK Electronic Trade Documents Act 2023).
 - **Public metadata.** Holders, bill numbers and prices are visible on chain. The commercial documents are the confidential part.

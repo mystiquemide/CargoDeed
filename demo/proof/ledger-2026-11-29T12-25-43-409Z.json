@@ -1,0 +1,125 @@
+{
+  "mode": "ledger",
+  "contract": "0x3D2f77E0EF5a3CCBF98e6BA5bF6E10AD3bF0fA88",
+  "chain": "qorechain-diana",
+  "steps": [
+    {
+      "step": "seal",
+      "at": "2026-11-29T12:25:43.409Z",
+      "bl": "CDGH2611291225420",
+      "envelopeBytes": 4141,
+      "docsHash": "0x1f062ab1fdb9898cc35e08261b2ec26bd5f6ed1bb95e5a7e3d119ea593e174ad",
+      "recipients": [
+        "qor12med88m62z3fslxccaf3fj279kknsu3js7ep94",
+        "qor1fpvcqdfkax5mv37jkg3gkx4wcqegej08x6m0dh"
+      ]
+    },
+    {
+      "step": "issue",
+      "at": "2026-11-29T12:25:45.742Z",
+      "from": "relayer",
+      "tx": "0x39022acafd430ec9be2b30c1726417a6f2ae51e1781890c9f6f7589424a609f5",
+      "block": 10968966,
+      "gasUsed": 574892,
+      "explorer": "https://explore.qore.network/tx/0x39022acafd430ec9be2b30c1726417a6f2ae51e1781890c9f6f7589424a609f5?network=testnet"
+    },
+    {
+      "step": "convert",
+      "at": "2026-11-29T12:25:49.746Z",
+      "denom": "erc20:0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+      "amount": "250000000",
+      "receiver": "0x56f2d39F7a50a2987CD8c75314C95E2DaD387232",
+      "tx": "AB5A3E20D57B094C30BA0CAEF5FB2BAC72B7EFFA9E69D60A64C14838CFDD41B8",
+      "explorer": "https://explore.qore.network/tx/AB5A3E20D57B094C30BA0CAEF5FB2BAC72B7EFFA9E69D60A64C14838CFDD41B8?network=testnet"
+    },
+    {
+      "step": "approve",
+      "at": "2026-11-29T12:26:09.489Z",
+      "from": "buyer",
+      "token": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+      "amount": "250000000",
+      "tx": "0x103b067b1f0b16c4853ff00f29c4deb00d948ff770f69e226ba9e7d1ab148807",
+      "explorer": "https://explore.qore.network/tx/0x103b067b1f0b16c4853ff00f29c4deb00d948ff770f69e226ba9e7d1ab148807?network=testnet"
+    },
+    {
+      "step": "lock",
+      "at": "2026-11-29T12:26:10.817Z",
+      "from": "buyer",
+      "tx": "0xcdc948232c30491612d74043e896c856b0ca73fd2287932214880bf3a3ee7a8b",
+      "block": 10968983,
+      "gasUsed": 125408,
+      "explorer": "https://explore.qore.network/tx/0xcdc948232c30491612d74043e896c856b0ca73fd2287932214880bf3a3ee7a8b?network=testnet"
+    },
+    {
+      "step": "attacks",
+      "at": "2026-11-29T12:26:11.998Z",
+      "deed": 2,
+      "simulated": true,
+      "results": {
+        "classicalEndorse": "BadPqcSignature",
+        "forgedEndorse": "BadPqcSignature",
+        "buyerEndorse": "BadPqcSignature",
+        "surrenderDuringOffer": "OfferLive",
+        "refundEarly": "OfferLive",
+        "clonedBill": "DuplicateBl",
+        "containerLive": "ContainerLive",
+        "jsonInjection": "BadField",
+        "exporterIssues": "BadPqcSignature"
+      }
+    },
+    {
+      "step": "settle",
+      "at": "2026-11-29T12:26:25.272Z",
+      "from": "relayer",
+      "tx": "0x2aa0bc9aed5753f3048290bb27d646e5b1dd3620732dadfb0afe6cd2a58a740b",
+      "block": 10968993,
+      "gasUsed": 348118,
+      "explorer": "https://explore.qore.network/tx/0x2aa0bc9aed5753f3048290bb27d646e5b1dd3620732dadfb0afe6cd2a58a740b?network=testnet"
+    },
+    {
+      "step": "payout",
+      "at": "2026-11-29T12:26:25.313Z",
+      "to": "exporter",
+      "amount": "250000000",
+      "currency": "fUSD"
+    },
+    {
+      "step": "open",
+      "at": "2026-11-29T12:26:25.764Z",
+      "bl": "CDGH2611291225420",
+      "who": "buyer",
+      "hashMatchesDeed": true,
+      "plaintextChars": 757
+    },
+    {
+      "step": "tamper",
+      "at": "2026-11-29T12:26:25.991Z",
+      "bl": "CDGH2611291225420",
+      "refused": "DECRYPTION_FAILED",
+      "hashMatchesDeed": false
+    },
+    {
+      "step": "non-recipient",
+      "at": "2026-11-29T12:26:26.020Z",
+      "bl": "CDGH2611291225420",
+      "who": "carrier",
+      "refused": "NOT_A_RECIPIENT"
+    },
+    {
+      "step": "surrender",
+      "at": "2026-11-29T12:26:28.179Z",
+      "from": "relayer",
+      "tx": "0xa6c773ce165c686066d4c307940fd103a710fdf3249ce2b2399a69b41be790d4",
+      "block": 10968995,
+      "gasUsed": 232817,
+      "explorer": "https://explore.qore.network/tx/0xa6c773ce165c686066d4c307940fd103a710fdf3249ce2b2399a69b41be790d4?network=testnet"
+    },
+    {
+      "step": "surrendered-resale",
+      "at": "2026-11-29T12:26:28.467Z",
+      "deed": 2,
+      "simulated": true,
+      "result": "DeedSurrendered"
+    }
+  ]
+}
