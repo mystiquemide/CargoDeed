@@ -1,17 +1,18 @@
 # How AI was used to build CargoDeed
 
-CargoDeed was built by one person, MystiqueMide, working with Claude Code (Anthropic) as an engineering agent with shell, chain and GitHub access, from 29 November to 2 December 2026. This file records what the AI did, what the human decided, and the mistakes caught along the way, so a reader can judge the result knowing how it was made.
+CargoDeed was built by one person, MystiqueMide, from 29 November to 2 December 2026. MystiqueMide led the project: set the goal and the constraints, made every product, design and release decision, ran all contact with the QoreChain team, and directed Claude Code (Anthropic), used as an engineering agent with shell, chain and GitHub access, through each phase. This file records who decided what, what the agent executed, and the mistakes caught along the way, so a reader can judge the result knowing how it was made.
 
 ## Who did what
 
-| Area | AI (Claude Code) | Human (MystiqueMide) |
+| Area | MystiqueMide (lead) | Claude Code (agent) |
 |---|---|---|
-| Research | Read the fest rules, prizes, FAQ and all 242 project pages; read the founder's interview, the roadmap and the kits; gathered the sourced problem statement | Set the goal and the filters (one problem, one solution, nothing crowded or generic) |
-| Idea and name | Proposed four ideas, checked each against every fest project and the wider market, checked name collisions | Picked trade finance and the name CargoDeed |
-| Design | Wrote the lean canvas, PRD, technical spec and threat model | Approved the plan, backend first and frontend last |
-| Contracts | Wrote `cargodeed-registry` (Rust), `CargoDeedCore`, `CargoDeedHouse` and `CargoDeedLedger` (Solidity) with 142 tests, fuzzing and invariants, and fUSD stablecoin settlement | Asked for more tests and more on-chain proof; reviewed |
-| Chain work | Built the wasm reproducibly, wrote the governance, instantiate2 and demo scripts, ran them on the testnet | Funded the testnet account, asked validators to vote in the QoreChain Discord, made the repo public |
-| Docs | Wrote the README with its diagrams, the threat model and this file | Asked for a more detailed README with diagrams; reviewed |
+| Research | Set the goal, the prize targets and the filters: one real problem, nothing crowded or generic, no receipts, reports, escrow or auditor ideas | Read the fest rules, prizes, FAQ and all 242 project pages, the founder's interview, the roadmap and the kits; gathered sourced problem data |
+| Idea and name | Set the brief, weighed the shortlist and chose trade finance, the cross-VM category and the name CargoDeed | Drafted candidates to that brief and checked each against every fest project, the wider market and name collisions |
+| Plan | Set the build order (backend first, frontend last), the proof bar and where planning docs live | Wrote the lean canvas, PRD, technical spec and threat model for review |
+| Contracts | Asked for deeper test coverage and more on-chain proof; reviewed | Wrote `cargodeed-registry` (Rust), `CargoDeedCore`, `CargoDeedHouse` and `CargoDeedLedger` (Solidity) with 142 tests, fuzzing and invariants, and fUSD settlement |
+| Chain work | Funded the testnet account, got the governance proposals voted through with the QoreChain team, made the repo public | Built the wasm reproducibly, wrote the governance, instantiate2 and demo scripts, ran them on the testnet |
+| Site | Chose the Prisma design system, set the brand rules, approved each section, ordered the UX, accessibility and copy audits and the fixes | Built the site to that system, ran the audits, applied the fixes and deployed |
+| Docs | Set the README standard (detailed, diagrams, sources, proof); reviewed | Wrote the README, the threat model and this file |
 
 Every on-chain claim in the README was checked against the testnet (REST, EVM RPC or the explorer) before it was written. Keys never left the build machine: they live in gitignored files and were never printed or sent to the model provider's tools.
 
