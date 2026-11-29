@@ -7,9 +7,9 @@
  * signed hybrid: secp256k1 + ML-DSA-87.
  */
 import { StargateClient } from "@cosmjs/stargate";
-import { Registry, type EncodeObject } from "@cosmjs/proto-signing";
-import { EthNativeSigner, deriveUnifiedAccount, getNetwork, type UnifiedAccount } from "@qorechain/sdk";
-import { MsgInstantiateContract, MsgExecuteContract } from "cosmjs-types/cosmwasm/wasm/v1/tx";
+import type { EncodeObject } from "@cosmjs/proto-signing";
+import { EthNativeSigner, deriveUnifiedAccount, getNetwork, qorechainRegistry, type UnifiedAccount } from "@qorechain/sdk";
+import { MsgInstantiateContract, MsgInstantiateContract2, MsgExecuteContract } from "cosmjs-types/cosmwasm/wasm/v1/tx";
 import { MsgSubmitProposal, MsgVote } from "cosmjs-types/cosmos/gov/v1/tx";
 
 export type NetworkName = "testnet" | "mainnet";
@@ -50,14 +50,19 @@ async function sequence(address: string): Promise<{ accountNumber: bigint; seque
 }
 
 /** Sign hybrid and broadcast. Throws if the chain rejects the transaction. */
+export const registry = () =>
+  qorechainRegistry([]);
+
 export async function broadcast(messages: EncodeObject[], gas = "3000000", feeUqor = "300000") {
   const n = net();
   const acc = await account();
-  const registry = new Registry();
-  registry.register("/cosmwasm.wasm.v1.MsgInstantiateContract", MsgInstantiateContract);
-  registry.register("/cosmwasm.wasm.v1.MsgExecuteContract", MsgExecuteContract);
-  registry.register("/cosmos.gov.v1.MsgSubmitProposal", MsgSubmitProposal);
-  registry.register("/cosmos.gov.v1.MsgVote", MsgVote);
+  const registry = qorechainRegistry([
+    ["/cosmwasm.wasm.v1.MsgInstantiateContract", MsgInstantiateContract],
+    ["/cosmwasm.wasm.v1.MsgInstantiateContract2", MsgInstantiateContract2],
+    ["/cosmwasm.wasm.v1.MsgExecuteContract", MsgExecuteContract],
+    ["/cosmos.gov.v1.MsgSubmitProposal", MsgSubmitProposal],
+    ["/cosmos.gov.v1.MsgVote", MsgVote],
+  ]);
   const signer = new EthNativeSigner(acc, { signMode: "hybrid", rest: n.rest, registry });
   const transport = await StargateClient.connect(n.rpc);
   try {

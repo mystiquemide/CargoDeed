@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   console.log(`proposer: ${acc.cosmos}`);
   console.log(`wasm:     ${WASM} (${raw.length} bytes, sha256 ${sha})`);
   console.log(`deposit:  ${params.params.min_deposit.map((c) => c.amount + c.denom).join(", ")}`);
-  const res = await broadcast([proposal], "8000000", "1000000");
+  const res = await broadcast([proposal], "20000000", "2000000");
   console.log(`submitted: ${res.transactionHash} (height ${res.height})`);
 }
 

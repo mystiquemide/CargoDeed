@@ -10,7 +10,9 @@
     "status": "tsx --env-file=.env scripts/status.ts",
     "propose-store": "tsx --env-file=.env scripts/propose-store.ts",
     "typecheck": "tsc --noEmit",
-    "predict": "tsx --env-file=.env scripts/predict.ts"
+    "predict": "tsx --env-file=.env scripts/predict.ts",
+    "instantiate": "tsx --env-file=.env scripts/instantiate.ts",
+    "propose-allowlist": "tsx --env-file=.env scripts/propose-allowlist.ts"
   },
   "dependencies": {
     "@cosmjs/cosmwasm-stargate": "^0.39.0",
