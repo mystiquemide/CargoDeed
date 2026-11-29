@@ -138,7 +138,7 @@ export function Verify() {
             { t: "Checked in your browser", d: "Hashing uses the Web Crypto API. Nothing is uploaded; only deed records are read from the chain." },
           ].map((x) => (
             <div className="card card-pad" key={x.t} style={{ display: "grid", gap: 8 }}>
-              <ShieldCheck size={18} color="#0f5e59" />
+              <ShieldCheck size={18} color="#14b8a6" />
               <b style={{ fontWeight: 600 }}>{x.t}</b>
               <span className="muted" style={{ fontSize: 14.5 }}>
                 {x.d}

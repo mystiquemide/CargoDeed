@@ -44,7 +44,7 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
         setDone(true);
         setTimeout(() => setDone(false), 1400);
       }}
-      style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, color: "#4b5563", font: "inherit" }}
+      style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, color: "#6b7280", font: "inherit" }}
       title="Copy"
     >
       <span className="mono">{label ?? short(text, 10, 8)}</span>

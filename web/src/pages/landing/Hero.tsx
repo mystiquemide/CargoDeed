@@ -34,7 +34,7 @@ function useHeroData() {
   });
 }
 
-function CopyCommand() {
+export function CopyCommand() {
   const [done, setDone] = useState(false);
   return (
     <button
