@@ -45,7 +45,7 @@ export function Proof() {
       <div className="wrap">
         <div className="page-head">
           <span className="eyebrow">Proof on testnet</span>
-          <h1 style={{ fontSize: 40 }}>Full shipments, run end to end on chain.</h1>
+          <h1 className="page-title">Full shipments, run end to end on chain.</h1>
           <p className="lead">
             Each run issues a deed, seals the documents, locks the payment, tries every attack, settles, checks the documents and surrenders the deed. The log of each run is
             committed to the{" "}
@@ -134,7 +134,7 @@ export function Proof() {
             </div>
           </div>
         ) : (
-          <div className="card empty">No runs recorded yet.</div>
+          <div className="card state"><b>No runs recorded yet.</b></div>
         )}
       </div>
     </div>

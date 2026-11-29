@@ -20,7 +20,8 @@ import { Link } from "react-router-dom";
 import { client, deedCount, eventsOf, readDeed } from "../lib/chain";
 import { CONTRACTS, REPO } from "../lib/config";
 import { ATTACK_LABELS, RUNS } from "../lib/proofs";
-import { Party, Reveal, amount, short } from "../components/ui";
+import { ChainError, Party, Reveal, Skeleton, amount, short } from "../components/ui";
+import { Footer } from "../components/Footer";
 
 function useStats() {
   return useQuery({
@@ -41,7 +42,7 @@ function useStats() {
 }
 
 function LiveDeed() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["hero-deed"],
     queryFn: async () => {
       const n = await deedCount("ledger");
@@ -60,28 +61,34 @@ function LiveDeed() {
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-      style={{ boxShadow: "0 24px 60px -32px rgba(20,19,15,0.28)" }}
+      style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 24px 48px -28px rgba(17,24,39,0.18)" }}
     >
       <div className="deed-top">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <FileLock2 size={18} color="#0f5e59" />
-          <b style={{ fontWeight: 600 }}>{data ? `Deed #${data.id}` : "Deed"}</b>
+          <span className="deed-title">{data ? `Deed #${data.id}` : "Deed"}</span>
           <span className="muted" style={{ fontSize: 13 }}>
             live on testnet
           </span>
         </div>
         {data ? (
           data.surrendered ? (
-            <span className="pill pill-gray">Surrendered</span>
+            <span className="tag tag-gray">Surrendered</span>
           ) : (
-            <span className="pill pill-live">Live title</span>
+            <span className="tag tag-live">Live title</span>
           )
         ) : null}
       </div>
+      {isError ? (
+        <ChainError onRetry={() => void refetch()} />
+      ) : isLoading ? (
+        <Skeleton lines={6} />
+      ) : (
+      <>
       <div className="deed-body">
         <div className="field">
           <label>Bill of lading</label>
-          <div className="mono">{data?.shipment?.blNumber ?? (isLoading ? "Reading the chain" : "")}</div>
+          <div className="mono">{data?.shipment?.blNumber}</div>
         </div>
         <div className="field">
           <label>Container</label>
@@ -111,11 +118,13 @@ function LiveDeed() {
       <div className="deed-foot">
         <Fingerprint size={15} color="#0f5e59" />
         <span>Documents</span>
-        <span className="mono" style={{ color: "#14130f" }}>
+        <span className="mono" >
           {data?.shipment ? short(data.shipment.docsHash, 12, 8) : ""}
         </span>
         <span style={{ marginLeft: "auto" }}>{data ? <Link className="link" to={`/explorer?c=ledger&id=${data.id}`}>Open</Link> : null}</span>
       </div>
+      </>
+      )}
     </motion.div>
   );
 }
@@ -202,11 +211,11 @@ export function Home() {
         <Reveal>
           <div className="stats">
             <div className="stat">
-              <b>{stats.data ? stats.data.deeds : "..."}</b>
+              <b>{stats.data ? stats.data.deeds : stats.isError ? "Offline" : "..."}</b>
               <span>Deeds issued on testnet</span>
             </div>
             <div className="stat">
-              <b>{stats.data ? amount(stats.data.settled, 6, "fUSD") : "..."}</b>
+              <b>{stats.data ? amount(stats.data.settled, 6, "fUSD") : stats.isError ? "Offline" : "..."}</b>
               <span>Settled atomically</span>
             </div>
             <div className="stat">
@@ -215,7 +224,7 @@ export function Home() {
             </div>
             <div className="stat">
               <b className="mono" style={{ fontSize: 26 }}>
-                {stats.data ? `#${stats.data.block.toLocaleString("en-US")}` : "..."}
+                {stats.data ? `#${stats.data.block.toLocaleString("en-US")}` : stats.isError ? "Offline" : "..."}
               </b>
               <span>Latest testnet block</span>
             </div>
@@ -355,6 +364,7 @@ export function Home() {
           </Reveal>
         </div>
       </section>
+      <Footer />
     </>
   );
 }

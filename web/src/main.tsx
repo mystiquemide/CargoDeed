@@ -1,4 +1,5 @@
 import "@fontsource-variable/inter";
+import "@fontsource-variable/mona-sans";
 import "@fontsource/jetbrains-mono/400.css";
 import "./styles.css";
 

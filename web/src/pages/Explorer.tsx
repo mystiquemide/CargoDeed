@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftRight, FileSignature, Info, Loader2, PackageCheck, RotateCcw, Search, Wallet } from "lucide-react";
+import { ArrowLeftRight, FileSearch, FileSignature, Inbox, PackageCheck, RotateCcw, Search, Wallet } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { deedCount, findByBill, readDeed, registryLive, type DeedEvent, type DeedView } from "../lib/chain";
 import { CONTRACTS, REGISTRY, evmAddress, evmTx, type ContractKey } from "../lib/config";
-import { CopyText, ExtLink, Party, amount, short } from "../components/ui";
+import { ChainError, CopyText, ExtLink, Party, Skeleton, StateMessage, amount, short } from "../components/ui";
 
 const ORDER: ContractKey[] = ["ledger", "house", "ledgerQor"];
 
@@ -23,15 +23,15 @@ function DeedDetail({ deed }: { deed: DeedView }) {
     <div className="grid-2" style={{ alignItems: "start" }}>
       <div className="card deed">
         <div className="deed-top">
-          <b style={{ fontWeight: 600 }}>
+          <span className="deed-title">
             Deed #{deed.id} <span className="muted" style={{ fontWeight: 400, fontSize: 14 }}>on {c.short}</span>
-          </b>
+          </span>
           {deed.surrendered ? (
-            <span className="pill pill-gray">Surrendered</span>
+            <span className="tag tag-gray">Surrendered</span>
           ) : deed.offer ? (
-            <span className="pill pill-warn">Offer pending</span>
+            <span className="tag tag-warn">Offer pending</span>
           ) : (
-            <span className="pill pill-live">Live title</span>
+            <span className="tag tag-live">Live title</span>
           )}
         </div>
         <div className="deed-body">
@@ -127,7 +127,7 @@ function DeedDetail({ deed }: { deed: DeedView }) {
 
 function RecentDeeds({ contract, onPick }: { contract: ContractKey; onPick: (id: number) => void }) {
   const c = CONTRACTS[contract];
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["recent", contract],
     queryFn: async () => {
       const n = await deedCount(contract);
@@ -139,20 +139,25 @@ function RecentDeeds({ contract, onPick }: { contract: ContractKey; onPick: (id:
 
   if (isLoading)
     return (
-      <div className="card empty">
-        <Loader2 className="spin" size={20} />
+      <div className="card">
+        <Skeleton lines={5} />
+      </div>
+    );
+  if (isError)
+    return (
+      <div className="card">
+        <ChainError onRetry={() => void refetch()} />
       </div>
     );
   if (!data?.length)
     return (
-      <div className="card empty" style={{ display: "grid", gap: 8, justifyItems: "center" }}>
-        <Info size={20} />
+      <div className="card">
         {contract === "house" && registry.data === false ? (
-          <span>
-            Cross-VM deeds appear here once the Native registry <span className="mono">{short(REGISTRY, 10, 6)}</span> is stored and allowlisted by testnet governance.
-          </span>
+          <StateMessage icon={<Inbox size={22} color="#6b7280" />} title="No cross-VM deeds yet.">
+            They appear here once the Native registry <span className="mono">{short(REGISTRY, 10, 6)}</span> is allowlisted for the bridge by testnet governance.
+          </StateMessage>
         ) : (
-          <span>No deeds on this contract yet.</span>
+          <StateMessage icon={<Inbox size={22} color="#6b7280" />} title="No deeds on this contract yet." />
         )}
       </div>
     );
@@ -180,11 +185,11 @@ function RecentDeeds({ contract, onPick }: { contract: ContractKey; onPick: (id:
               </td>
               <td>
                 {d.surrendered ? (
-                  <span className="pill pill-gray">Surrendered</span>
+                  <span className="tag tag-gray">Surrendered</span>
                 ) : d.offer ? (
-                  <span className="pill pill-warn">Offer</span>
+                  <span className="tag tag-warn">Offer</span>
                 ) : (
-                  <span className="pill pill-live">Live</span>
+                  <span className="tag tag-live">Live</span>
                 )}
               </td>
             </tr>
@@ -223,9 +228,13 @@ export function Explorer() {
     const v = q.trim();
     if (!v) return;
     if (/^#?\d+$/.test(v)) return pick(contract, Number(v.replace("#", "")));
-    const found = await findByBill(contract, v);
-    if (found) pick(contract, found);
-    else setError(`No deed with bill of lading ${v.toUpperCase()} on ${CONTRACTS[contract].short}.`);
+    try {
+      const found = await findByBill(contract, v);
+      if (found) pick(contract, found);
+      else setError(`No deed with bill of lading ${v.toUpperCase()} on ${CONTRACTS[contract].short}.`);
+    } catch {
+      setError("The testnet didn't answer the search. Try again in a moment.");
+    }
   };
 
   return (
@@ -233,7 +242,7 @@ export function Explorer() {
       <div className="wrap">
         <div className="page-head">
           <span className="eyebrow">Deed explorer</span>
-          <h1 style={{ fontSize: 40 }}>Every deed, read straight from the chain.</h1>
+          <h1 className="page-title">Every deed, read straight from the chain.</h1>
           <p className="lead">Look up a deed by number or bill of lading. Holder, status, sealed documents and each transaction come from the testnet as you load the page.</p>
         </div>
 
@@ -252,18 +261,26 @@ export function Explorer() {
             </button>
           </form>
         </div>
-        {error ? <p style={{ color: "#9b2a20", marginTop: -8 }}>{error}</p> : null}
+        {error ? <p style={{ color: "#b42318", marginTop: -8, fontSize: 14.5 }}>{error}</p> : null}
 
         {id !== null ? (
           <div style={{ marginBottom: 32 }}>
             {deed.isLoading ? (
-              <div className="card empty">
-                <Loader2 className="spin" size={20} />
+              <div className="card">
+                <Skeleton lines={7} />
+              </div>
+            ) : deed.isError ? (
+              <div className="card">
+                <ChainError onRetry={() => void deed.refetch()} />
               </div>
             ) : deed.data ? (
               <DeedDetail deed={deed.data} />
             ) : (
-              <div className="card empty">Deed #{id} does not exist on {CONTRACTS[contract].short}.</div>
+              <div className="card">
+                <StateMessage icon={<FileSearch size={22} color="#6b7280" />} title={`Deed #${id} doesn't exist on ${CONTRACTS[contract].short}.`}>
+                  Check the number, or pick another contract above.
+                </StateMessage>
+              </div>
             )}
           </div>
         ) : null}

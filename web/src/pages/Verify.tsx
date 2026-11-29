@@ -3,14 +3,15 @@ import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { envelopeBytes, findByDocsHash, sha256Hex } from "../lib/chain";
 import { CONTRACTS, REPO, type ContractKey } from "../lib/config";
-import { short } from "../components/ui";
+import { ChainError, short } from "../components/ui";
 
 type State =
   | { kind: "idle" }
   | { kind: "working"; name: string }
   | { kind: "match"; name: string; hash: string; size: number; hits: { key: ContractKey; id: number; bill: string }[] }
   | { kind: "nomatch"; name: string; hash: string; size: number }
-  | { kind: "invalid"; name: string };
+  | { kind: "invalid"; name: string }
+  | { kind: "offline"; name: string; file: File };
 
 export function Verify() {
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -19,14 +20,21 @@ export function Verify() {
 
   const check = async (file: File) => {
     setState({ kind: "working", name: file.name });
+    let bytes: Uint8Array<ArrayBuffer>;
+    let hash: string;
     try {
-      const bytes = envelopeBytes(await file.text());
+      bytes = envelopeBytes(await file.text());
       if (bytes.length < 64) throw new Error("too short");
-      const hash = await sha256Hex(bytes);
+      hash = await sha256Hex(bytes);
+    } catch {
+      setState({ kind: "invalid", name: file.name });
+      return;
+    }
+    try {
       const hits = await findByDocsHash(hash);
       setState(hits.length ? { kind: "match", name: file.name, hash, size: bytes.length, hits } : { kind: "nomatch", name: file.name, hash, size: bytes.length });
     } catch {
-      setState({ kind: "invalid", name: file.name });
+      setState({ kind: "offline", name: file.name, file });
     }
   };
 
@@ -42,7 +50,7 @@ export function Verify() {
       <div className="wrap" style={{ maxWidth: 880 }}>
         <div className="page-head">
           <span className="eyebrow">Verify documents</span>
-          <h1 style={{ fontSize: 40 }}>Are these the documents behind the deed?</h1>
+          <h1 className="page-title">Are these the documents behind the deed?</h1>
           <p className="lead">
             Drop a sealed CargoDeed envelope. Your browser computes its SHA-256 and looks for a deed that carries it. The file never leaves your machine, and the envelope stays
             encrypted: only its recipients can open it.
@@ -83,8 +91,8 @@ export function Verify() {
             </div>
           ) : null}
           {state.kind === "match" ? (
-            <div className="card result" style={{ borderColor: "#bfe0cd" }}>
-              <CircleCheck size={22} color="#1f7a4d" style={{ flexShrink: 0 }} />
+            <div className="card result" style={{ borderColor: "#bbf7d0" }}>
+              <CircleCheck size={22} color="#15803d" style={{ flexShrink: 0 }} />
               <div style={{ display: "grid", gap: 6 }}>
                 <b style={{ fontWeight: 600 }}>These are the documents behind the deed.</b>
                 <span className="muted" style={{ fontSize: 14 }}>
@@ -99,8 +107,8 @@ export function Verify() {
             </div>
           ) : null}
           {state.kind === "nomatch" ? (
-            <div className="card result" style={{ borderColor: "#ecc9c4" }}>
-              <CircleAlert size={22} color="#9b2a20" style={{ flexShrink: 0 }} />
+            <div className="card result" style={{ borderColor: "#fecdca" }}>
+              <CircleAlert size={22} color="#b42318" style={{ flexShrink: 0 }} />
               <div style={{ display: "grid", gap: 6 }}>
                 <b style={{ fontWeight: 600 }}>No deed carries these documents.</b>
                 <span className="muted" style={{ fontSize: 14 }}>
@@ -110,9 +118,14 @@ export function Verify() {
               </div>
             </div>
           ) : null}
+          {state.kind === "offline" ? (
+            <div className="card">
+              <ChainError onRetry={() => void check(state.file)} />
+            </div>
+          ) : null}
           {state.kind === "invalid" ? (
             <div className="card result">
-              <CircleAlert size={22} color="#8a5a12" style={{ flexShrink: 0 }} />
+              <CircleAlert size={22} color="#a16207" style={{ flexShrink: 0 }} />
               <span>{state.name} isn't a sealed CargoDeed envelope. Envelopes are text files that start with qoreseal:.</span>
             </div>
           ) : null}
