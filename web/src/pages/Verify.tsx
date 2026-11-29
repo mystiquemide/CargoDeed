@@ -1,0 +1,139 @@
+import { CircleAlert, CircleCheck, FileUp, Loader2, ShieldCheck } from "lucide-react";
+import { useRef, useState, type DragEvent } from "react";
+import { Link } from "react-router-dom";
+import { envelopeBytes, findByDocsHash, sha256Hex } from "../lib/chain";
+import { CONTRACTS, REPO, type ContractKey } from "../lib/config";
+import { short } from "../components/ui";
+
+type State =
+  | { kind: "idle" }
+  | { kind: "working"; name: string }
+  | { kind: "match"; name: string; hash: string; size: number; hits: { key: ContractKey; id: number; bill: string }[] }
+  | { kind: "nomatch"; name: string; hash: string; size: number }
+  | { kind: "invalid"; name: string };
+
+export function Verify() {
+  const [state, setState] = useState<State>({ kind: "idle" });
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  const check = async (file: File) => {
+    setState({ kind: "working", name: file.name });
+    try {
+      const bytes = envelopeBytes(await file.text());
+      if (bytes.length < 64) throw new Error("too short");
+      const hash = await sha256Hex(bytes);
+      const hits = await findByDocsHash(hash);
+      setState(hits.length ? { kind: "match", name: file.name, hash, size: bytes.length, hits } : { kind: "nomatch", name: file.name, hash, size: bytes.length });
+    } catch {
+      setState({ kind: "invalid", name: file.name });
+    }
+  };
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    const f = e.dataTransfer.files[0];
+    if (f) void check(f);
+  };
+
+  return (
+    <div className="page">
+      <div className="wrap" style={{ maxWidth: 880 }}>
+        <div className="page-head">
+          <span className="eyebrow">Verify documents</span>
+          <h1 style={{ fontSize: 40 }}>Are these the documents behind the deed?</h1>
+          <p className="lead">
+            Drop a sealed CargoDeed envelope. Your browser computes its SHA-256 and looks for a deed that carries it. The file never leaves your machine, and the envelope stays
+            encrypted: only its recipients can open it.
+          </p>
+        </div>
+
+        <div
+          className={`drop${over ? " over" : ""}`}
+          onClick={() => input.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={onDrop}
+          role="button"
+          tabIndex={0}
+        >
+          <div className="icon-box" style={{ width: 48, height: 48 }}>
+            <FileUp size={22} />
+          </div>
+          <b style={{ fontWeight: 600 }}>Drop a .qoreseal file, or click to choose one</b>
+          <span className="muted" style={{ fontSize: 14 }}>
+            Sealed envelopes from real shipments are in the{" "}
+            <a className="link" href={`${REPO}/tree/main/demo/documents`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+              repository
+            </a>
+            .
+          </span>
+          <input ref={input} type="file" accept=".qoreseal,text/plain" hidden onChange={(e) => e.target.files?.[0] && void check(e.target.files[0])} />
+        </div>
+
+        <div style={{ marginTop: 20 }}>
+          {state.kind === "working" ? (
+            <div className="card result">
+              <Loader2 className="spin" size={20} />
+              <span>Hashing {state.name} and searching the deeds on chain.</span>
+            </div>
+          ) : null}
+          {state.kind === "match" ? (
+            <div className="card result" style={{ borderColor: "#bfe0cd" }}>
+              <CircleCheck size={22} color="#1f7a4d" style={{ flexShrink: 0 }} />
+              <div style={{ display: "grid", gap: 6 }}>
+                <b style={{ fontWeight: 600 }}>These are the documents behind the deed.</b>
+                <span className="muted" style={{ fontSize: 14 }}>
+                  {state.name}, {state.size.toLocaleString("en-US")} bytes, SHA-256 <span className="mono">{short(state.hash, 12, 10)}</span>
+                </span>
+                {state.hits.map((h) => (
+                  <Link key={`${h.key}-${h.id}`} className="link" to={`/explorer?c=${h.key}&id=${h.id}`}>
+                    Deed #{h.id}, bill {h.bill}, on {CONTRACTS[h.key].short}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {state.kind === "nomatch" ? (
+            <div className="card result" style={{ borderColor: "#ecc9c4" }}>
+              <CircleAlert size={22} color="#9b2a20" style={{ flexShrink: 0 }} />
+              <div style={{ display: "grid", gap: 6 }}>
+                <b style={{ fontWeight: 600 }}>No deed carries these documents.</b>
+                <span className="muted" style={{ fontSize: 14 }}>
+                  SHA-256 <span className="mono">{short(state.hash, 12, 10)}</span>. If even one bit changed after the deed was issued, the hash no longer matches and the
+                  envelope no longer decrypts.
+                </span>
+              </div>
+            </div>
+          ) : null}
+          {state.kind === "invalid" ? (
+            <div className="card result">
+              <CircleAlert size={22} color="#8a5a12" style={{ flexShrink: 0 }} />
+              <span>{state.name} isn't a sealed CargoDeed envelope. Envelopes are text files that start with qoreseal:.</span>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="grid-3" style={{ marginTop: 40 }}>
+          {[
+            { t: "Sealed to the buyer", d: "Hybrid ML-KEM-1024 and X25519, so a copy recorded today stays unreadable after Q-Day." },
+            { t: "Bound to the deed", d: "The deed stores the envelope's SHA-256, signed into the carrier's ML-DSA-87 issue signature." },
+            { t: "Checked in your browser", d: "Hashing uses the Web Crypto API. Nothing is uploaded; only deed records are read from the chain." },
+          ].map((x) => (
+            <div className="card card-pad" key={x.t} style={{ display: "grid", gap: 8 }}>
+              <ShieldCheck size={18} color="#0f5e59" />
+              <b style={{ fontWeight: 600 }}>{x.t}</b>
+              <span className="muted" style={{ fontSize: 14.5 }}>
+                {x.d}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
