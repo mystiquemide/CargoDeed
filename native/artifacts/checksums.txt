@@ -1,0 +1,1 @@
+93cb981eb315c566ee9fd17b0f45ba83705ac911425c65f9bfec09d29affa770  cargodeed_registry.wasm

@@ -1,0 +1,20 @@
+[package]
+name = "cargodeed-registry"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.81"
+description = "CargoDeed: the Native-lane title registry for post-quantum bills of lading on QoreChain."
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+library = []
+
+[dependencies]
+cosmwasm-std = "2.1"
+cosmwasm-schema = "2.1"
+cw-storage-plus = "2.0"
+thiserror = "1.0"
