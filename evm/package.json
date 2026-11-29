@@ -12,7 +12,9 @@
     "deploy:testnet": "forge script script/CargoDeedHouse.s.sol --rpc-url qorechain_testnet --broadcast",
     "typecheck": "tsc --noEmit",
     "deed": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 tsx --env-file=.env scripts/cargodeed.ts",
-    "deploy:ledger": "forge script script/CargoDeedLedger.s.sol --rpc-url qorechain_testnet --broadcast"
+    "deploy:ledger": "forge script script/CargoDeedLedger.s.sol --rpc-url qorechain_testnet --broadcast",
+    "verify": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 bash scripts/verify.sh",
+    "cbom": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 qorescan scan --network testnet --address qor198pa2u9c0xywv653heufu3hj34yepjezn577k3 --address qor1u0ueuenejm0rflp4wtkk0u48vg37tex3xmjkf5 --address qor1fpvcqdfkax5mv37jkg3gkx4wcqegej08x6m0dh --address qor12med88m62z3fslxccaf3fj279kknsu3js7ep94 --solidity src --out ../docs/cbom/cargodeed.cbom.json && qorescan report --framework finma --cbom ../docs/cbom/cargodeed.cbom.json --out ../docs/cbom/finma-report.md"
   },
   "dependencies": {
     "@cosmjs/proto-signing": "^0.39.0",
@@ -23,6 +25,8 @@
     "@qorechain/sdk": "^0.14.0"
   },
   "devDependencies": {
+    "@qorechain/qore-cli": "^0.1.1",
+    "@qorechain/qorescan": "^0.1.0",
     "@types/node": "^22.7.5",
     "tsx": "^4.19.0",
     "typescript": "^5.6.3",

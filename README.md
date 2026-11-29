@@ -174,6 +174,8 @@ Native code on QoreChain can only be stored by governance, and `MsgStoreCode` si
 | `@qorechain/sdk` | Unified accounts, key registration, windows, proposals, ML-DSA-87 signing | everywhere |
 | `@qorechain/qoresign` | The eth_secp256k1 classical key for recipient cards | `pnpm deed setup` |
 | `create-qorechain-dapp` | Scaffolded the Foundry and CosmWasm projects | `evm/`, `native/` |
+| QoreScan | CycloneDX 1.6 cryptographic inventory (CBOM) of the contracts and every party's keys, mapped to FINMA Guidance 05/2026 | [`docs/cbom/`](docs/cbom), `pnpm cbom` |
+| `qore` CLI and `@qorechain/mcp` | Read-only, independent checks of the deeds, keys and transactions, from a terminal or an AI assistant | [`evm/scripts/verify.sh`](evm/scripts/verify.sh), `pnpm verify`, [`.mcp.json`](.mcp.json) |
 
 ## Post-quantum design
 
@@ -225,6 +227,14 @@ Run with `CARGODEED_MODE=ledger pnpm deed e2e`. The complete log, with every res
 | Lock a surrendered deed | refused: `DeedSurrendered` | simulated |
 
 Run 2 repeated the shipment with a 0.5 QOR payment and gas estimation: [issue](https://explore.qore.network/tx/0xa717c7ab5633485e6d3b0bb3a1319a3c1bbb139f390cdd958ca7ebf9959e9232?network=testnet), [lock](https://explore.qore.network/tx/0xa313411623384b405c1852892e9712de3ff37d820111bb85bf57955e4d529bb5?network=testnet), [settle](https://explore.qore.network/tx/0x7d9353468433839c2bbab5cdb50a8951abac16d91f46a6eef586dadf1fa809c4?network=testnet), [surrender](https://explore.qore.network/tx/0xa65162a691b29853eb7ae4ce04e902cbf18ba040b7ee9d6e07c181494a2d7362?network=testnet), with the same nine attacks refused.
+
+### Check it without our scripts
+
+`pnpm verify` (in `evm/`) re-reads everything with QoreChain's own read-only `qore` CLI: each party's ML-DSA-87 key and its proof of possession, deed 1's carrier, holder and status, the bill-of-lading index, the payment still locked in each contract (zero), and the hybrid signature on the governance proposal. With an MCP-capable assistant, [`.mcp.json`](.mcp.json) connects it to the same tools (`get_pq_status`, `read_contract`, `get_transaction`).
+
+### Cryptographic inventory
+
+[`docs/cbom/cargodeed.cbom.json`](docs/cbom/cargodeed.cbom.json) is a QoreScan CycloneDX 1.6 CBOM of the contracts and every party's on-chain keys: ML-DSA-87 and ML-KEM-1024 (NIST category 5, FIPS 204 and 203) for everything that authorises or protects a title, with secp256k1 only as the classical half of hybrid transactions. [`docs/cbom/finma-report.md`](docs/cbom/finma-report.md) maps it to FINMA Guidance 05/2026.
 
 "Simulated" attacks are `eth_call`s against the live contract on the testnet: the same code path as a transaction, without paying gas to be refused.
 
@@ -322,6 +332,8 @@ To deploy your own copy: in `native/`, `pnpm propose-store`, wait for the vote, 
 | [`native/scripts/`](native/scripts) | Reproducible build, governance proposals, instantiate2 |
 | [`demo/`](demo) | Recipient cards, sealed documents (ciphertext only), proof logs |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Threats, defences and the checks for each |
+| [`docs/cbom/`](docs/cbom) | QoreScan cryptographic inventory and FINMA mapping |
+| [`evm/scripts/verify.sh`](evm/scripts/verify.sh) | Independent checks with the `qore` CLI |
 
 ## For judges
 
