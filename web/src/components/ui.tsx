@@ -1,7 +1,7 @@
 import { ArrowUpRight, Check, CloudOff, Copy, RotateCw } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { formatUnits } from "viem";
-import { PARTIES, evmAddress } from "../lib/config";
+import { NETWORK, PARTIES, evmAddress } from "../lib/config";
 
 /** Static wrapper. The hero carries the page's only entrance motion. */
 export function Reveal({ children }: { children: ReactNode; delay?: number }) {
@@ -74,10 +74,14 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
         setTimeout(() => setDone(false), 1400);
       }}
       style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, color: "#6b7280", font: "inherit" }}
-      title="Copy"
+      title="Copy full hash"
+      aria-label={`Copy full hash ${text}`}
     >
       <span className="mono">{label ?? short(text, 10, 8)}</span>
       {done ? <Check size={14} color="#15803d" /> : <Copy size={14} />}
+      <span className="sr-only" aria-live="polite">
+        {done ? "Copied" : ""}
+      </span>
     </button>
   );
 }
@@ -91,9 +95,9 @@ export function ExtLink({ href, children }: { href: string; children: ReactNode 
   );
 }
 
-export function Skeleton({ lines = 4 }: { lines?: number }) {
+export function Skeleton({ lines = 4, label = "Loading deeds from the testnet" }: { lines?: number; label?: string }) {
   return (
-    <div className="skeleton" aria-busy="true" aria-label="Loading">
+    <div className="skeleton" role="status" aria-busy="true" aria-label={label}>
       {Array.from({ length: lines }, (_, i) => (
         <i key={i} style={{ width: `${[92, 70, 84, 56, 76][i % 5]}%` }} />
       ))}
@@ -101,9 +105,21 @@ export function Skeleton({ lines = 4 }: { lines?: number }) {
   );
 }
 
-export function StateMessage({ icon, title, children, action }: { icon: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+export function StateMessage({
+  icon,
+  title,
+  children,
+  action,
+  role,
+}: {
+  icon: ReactNode;
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+  role?: "alert" | "status";
+}) {
   return (
-    <div className="state">
+    <div className="state" role={role}>
       {icon}
       <b>{title}</b>
       {children ? <span style={{ maxWidth: 460 }}>{children}</span> : null}
@@ -115,12 +131,16 @@ export function StateMessage({ icon, title, children, action }: { icon: ReactNod
 /** The chain could not be read: say so plainly and offer a retry. */
 export function ChainError({ onRetry }: { onRetry: () => void }) {
   return (
-    <StateMessage icon={<CloudOff size={22} color="#b42318" />} title="The testnet isn't answering right now.">
-      Deeds are read live from QoreChain, and the network didn't respond. Nothing is wrong with your deed or your documents.
-      <div>
-        <button className="btn btn-ghost" style={{ marginTop: 14 }} onClick={onRetry}>
+    <StateMessage role="alert" icon={<CloudOff size={22} color="#b42318" />} title="The testnet isn't answering">
+      Deeds are read live from QoreChain and the network didn't respond. Anything already on chain is unaffected. Try again, or check the network on the
+      QoreChain explorer.
+      <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
+        <button className="btn btn-ghost" onClick={onRetry}>
           <RotateCw size={15} /> Try again
         </button>
+        <a className="btn btn-ghost" href={`${NETWORK.explorer}/?network=testnet`} target="_blank" rel="noreferrer">
+          QoreChain explorer <ArrowUpRight size={15} />
+        </a>
       </div>
     </StateMessage>
   );

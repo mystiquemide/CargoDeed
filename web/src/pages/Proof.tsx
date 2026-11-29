@@ -56,9 +56,9 @@ export function Proof() {
           </p>
         </div>
 
-        <div className="seg" style={{ marginBottom: 24, flexWrap: "wrap" }}>
+        <div className="seg" role="tablist" aria-label="Run" style={{ marginBottom: 24, flexWrap: "wrap" }}>
           {RUNS.map((r, k) => (
-            <button key={r.file} className={k === i ? "on" : ""} onClick={() => setI(k)}>
+            <button key={r.file} role="tab" aria-selected={k === i} className={k === i ? "on" : ""} onClick={() => setI(k)}>
               Run {RUNS.length - k}, {r.currency}
             </button>
           ))}
@@ -137,7 +137,12 @@ export function Proof() {
             </div>
           </div>
         ) : (
-          <div className="card state"><b>No runs recorded yet.</b></div>
+          <div className="card state">
+            <b>No runs recorded yet</b>
+            <span>
+              Run <span className="mono">pnpm deed e2e</span> to record one.
+            </span>
+          </div>
         )}
       </div>
     </div>

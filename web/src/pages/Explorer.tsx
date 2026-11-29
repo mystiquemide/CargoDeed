@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, FileSearch, FileSignature, Inbox, PackageCheck, RotateCcw, Search, Wallet } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { deedCount, findByBill, readDeed, registryLive, type DeedEvent, type DeedView } from "../lib/chain";
+import { deedCount, findByBill, readDeed, type DeedEvent, type DeedView } from "../lib/chain";
 import { CONTRACTS, REGISTRY, evmAddress, evmTx, type ContractKey } from "../lib/config";
 import { ChainError, CopyText, ExtLink, Party, SealMark, Skeleton, StateMessage, amount, short } from "../components/ui";
 
@@ -136,7 +136,6 @@ function RecentDeeds({ contract, onPick }: { contract: ContractKey; onPick: (id:
       return (await Promise.all(ids.map((id) => readDeed(contract, id)))).filter((d): d is DeedView => d !== null);
     },
   });
-  const registry = useQuery({ queryKey: ["registry-live"], queryFn: registryLive, enabled: contract === "house" });
 
   if (isLoading)
     return (
@@ -153,12 +152,15 @@ function RecentDeeds({ contract, onPick }: { contract: ContractKey; onPick: (id:
   if (!data?.length)
     return (
       <div className="card">
-        {contract === "house" && registry.data === false ? (
-          <StateMessage icon={<Inbox size={22} color="#6b7280" />} title="No cross-VM deeds yet.">
-            They appear here once the Native registry <span className="mono">{short(REGISTRY, 10, 6)}</span> is allowlisted for the bridge by testnet governance.
+        {contract === "house" ? (
+          <StateMessage icon={<Inbox size={22} color="#6b7280" />} title="No cross-VM deeds yet">
+            The House contract writes title to the Native registry <span className="mono">{short(REGISTRY, 10, 6)}</span> once governance proposal #56 allows it.
+            Ledger deeds already work, so try Ledger (fUSD).
           </StateMessage>
         ) : (
-          <StateMessage icon={<Inbox size={22} color="#6b7280" />} title="No deeds on this contract yet." />
+          <StateMessage icon={<Inbox size={22} color="#6b7280" />} title="No deeds on this contract yet">
+            A deed appears here when a carrier issues one. Run <span className="mono">pnpm deed e2e</span> to issue a test shipment.
+          </StateMessage>
         )}
       </div>
     );
@@ -188,9 +190,9 @@ function RecentDeeds({ contract, onPick }: { contract: ContractKey; onPick: (id:
                 {d.surrendered ? (
                   <span className="tag tag-gray">Surrendered</span>
                 ) : d.offer ? (
-                  <span className="tag tag-warn">Offer</span>
+                  <span className="tag tag-warn">Offer pending</span>
                 ) : (
-                  <span className="tag tag-live">Live</span>
+                  <span className="tag tag-live">Live title</span>
                 )}
               </td>
             </tr>
@@ -209,7 +211,8 @@ export function Explorer() {
   const contract = (params.get("c") as ContractKey) in CONTRACTS ? (params.get("c") as ContractKey) : "ledger";
   const id = params.get("id") ? Number(params.get("id")) : null;
   const [q, setQ] = useState("");
-  const [error, setError] = useState("");
+  const findBtn = useRef<HTMLButtonElement>(null);
+  const [notice, setNotice] = useState<{ kind: "status" | "alert"; text: string } | null>(null);
 
   const deed = useQuery({
     queryKey: ["deed", contract, id],
@@ -225,16 +228,17 @@ export function Explorer() {
 
   const search = async (e: FormEvent) => {
     e.preventDefault();
-    setError("");
+    setNotice(null);
     const v = q.trim();
-    if (!v) return;
+    if (!v) return setNotice({ kind: "status", text: "Enter a deed number or a bill of lading." });
     if (/^#?\d+$/.test(v)) return pick(contract, Number(v.replace("#", "")));
     try {
       const found = await findByBill(contract, v);
       if (found) pick(contract, found);
-      else setError(`No deed with bill of lading ${v.toUpperCase()} on ${CONTRACTS[contract].short}.`);
+      else setNotice({ kind: "status", text: `No deed with bill of lading ${v.toUpperCase()} on ${CONTRACTS[contract].short}. Check the number, or switch contract above.` });
     } catch {
-      setError("The testnet didn't answer the search. Try again in a moment.");
+      setNotice({ kind: "alert", text: "The testnet didn't answer the search. Try again in a moment." });
+      findBtn.current?.focus();
     }
   };
 
@@ -248,21 +252,33 @@ export function Explorer() {
         </div>
 
         <div className="toolbar" style={{ marginBottom: 24 }}>
-          <div className="seg" role="tablist">
+          <div className="seg" role="tablist" aria-label="Contract">
             {ORDER.map((k) => (
-              <button key={k} className={k === contract ? "on" : ""} onClick={() => pick(k, null)}>
+              <button key={k} role="tab" aria-selected={k === contract} className={k === contract ? "on" : ""} onClick={() => pick(k, null)}>
                 {CONTRACTS[k].short}
               </button>
             ))}
           </div>
           <form onSubmit={search} style={{ display: "flex", gap: 10, flex: 1, minWidth: 280 }}>
-            <input className="input" style={{ flex: 1 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Deed number or bill of lading, e.g. CDGH2611291225420" />
-            <button className="btn btn-primary" type="submit">
-              <Search size={16} /> Find
+            <label htmlFor="deed-search" className="sr-only">
+              Search deeds
+            </label>
+            <input
+              id="deed-search"
+              className="input"
+              style={{ flex: 1 }}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Deed number or bill of lading, e.g. CDGH2611291225420"
+            />
+            <button ref={findBtn} className="btn btn-primary" type="submit">
+              <Search size={16} /> Find deed
             </button>
           </form>
         </div>
-        {error ? <p style={{ color: "#b42318", marginTop: -8, fontSize: 14.5 }}>{error}</p> : null}
+        <p role={notice?.kind ?? "status"} className={`notice${notice?.kind === "alert" ? " alert" : ""}`}>
+          {notice?.text}
+        </p>
 
         {id !== null ? (
           <div style={{ marginBottom: 32 }}>
@@ -278,8 +294,8 @@ export function Explorer() {
               <DeedDetail deed={deed.data} />
             ) : (
               <div className="card">
-                <StateMessage icon={<FileSearch size={22} color="#6b7280" />} title={`Deed #${id} doesn't exist on ${CONTRACTS[contract].short}.`}>
-                  Check the number, or pick another contract above.
+                <StateMessage icon={<FileSearch size={22} color="#6b7280" />} title={`No deed #${id} on ${CONTRACTS[contract].short}`}>
+                  Check the number or switch contract. The latest deeds are listed below.
                 </StateMessage>
               </div>
             )}

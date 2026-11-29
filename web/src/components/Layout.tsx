@@ -46,7 +46,7 @@ export function Layout() {
             <Link to="/explorer" className="btn btn-primary nav-cta" style={{ padding: "8px 14px", fontSize: 14 }}>
               Open explorer
             </Link>
-            <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-label="Menu">
+            <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
               {open ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>

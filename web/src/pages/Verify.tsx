@@ -85,16 +85,16 @@ export function Verify() {
 
         <div style={{ marginTop: 20 }}>
           {state.kind === "working" ? (
-            <div className="card result">
+            <div className="card result" role="status">
               <Loader2 className="spin" size={20} />
               <span>Hashing {state.name} and searching the deeds on chain.</span>
             </div>
           ) : null}
           {state.kind === "match" ? (
-            <div className="card result" style={{ borderColor: "#bbf7d0" }}>
+            <div className="card result" role="status" style={{ borderColor: "#bbf7d0" }}>
               <CircleCheck size={22} color="#15803d" style={{ flexShrink: 0 }} />
               <div style={{ display: "grid", gap: 6 }}>
-                <b style={{ fontWeight: 600 }}>These are the documents behind the deed.</b>
+                <b style={{ fontWeight: 600 }}>These are the documents behind the deed</b>
                 <span className="muted" style={{ fontSize: 14 }}>
                   {state.name}, {state.size.toLocaleString("en-US")} bytes, SHA-256 <span className="mono">{short(state.hash, 12, 10)}</span>
                 </span>
@@ -107,13 +107,13 @@ export function Verify() {
             </div>
           ) : null}
           {state.kind === "nomatch" ? (
-            <div className="card result" style={{ borderColor: "#fecdca" }}>
+            <div className="card result" role="status" style={{ borderColor: "#fecdca" }}>
               <CircleAlert size={22} color="#b42318" style={{ flexShrink: 0 }} />
               <div style={{ display: "grid", gap: 6 }}>
-                <b style={{ fontWeight: 600 }}>No deed carries these documents.</b>
+                <b style={{ fontWeight: 600 }}>No deed carries these documents</b>
                 <span className="muted" style={{ fontSize: 14 }}>
                   SHA-256 <span className="mono">{short(state.hash, 12, 10)}</span>. If even one bit changed after the deed was issued, the hash no longer matches and the
-                  envelope no longer decrypts.
+                  envelope no longer decrypts. Ask the sender for the original envelope, or check you picked the right deed's file.
                 </span>
               </div>
             </div>
@@ -124,9 +124,18 @@ export function Verify() {
             </div>
           ) : null}
           {state.kind === "invalid" ? (
-            <div className="card result">
+            <div className="card result" role="alert">
               <CircleAlert size={22} color="#a16207" style={{ flexShrink: 0 }} />
-              <span>{state.name} isn't a sealed CargoDeed envelope. Envelopes are text files that start with qoreseal:.</span>
+              <div style={{ display: "grid", gap: 6 }}>
+                <b style={{ fontWeight: 600 }}>{state.name} isn't a CargoDeed envelope</b>
+                <span className="muted" style={{ fontSize: 14 }}>
+                  Envelopes are .qoreseal text files that start with <span className="mono">qoreseal:</span>. Choose another file, or use a sample from the{" "}
+                  <a className="link" href={`${REPO}/tree/main/demo/documents`} target="_blank" rel="noreferrer">
+                    repository
+                  </a>
+                  .
+                </span>
+              </div>
             </div>
           ) : null}
         </div>

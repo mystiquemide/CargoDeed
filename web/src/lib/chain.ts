@@ -54,11 +54,6 @@ async function nativeQuery<T>(query: object): Promise<T | null> {
   return body.data ?? null;
 }
 
-export async function registryLive(): Promise<boolean> {
-  const res = await fetch(`${NETWORK.rest}/cosmwasm/wasm/v1/contract/${REGISTRY}`);
-  return res.ok;
-}
-
 export async function eventsOf(key: ContractKey, id?: number): Promise<DeedEvent[]> {
   const c = CONTRACTS[key];
   const latest = await client.getBlockNumber();

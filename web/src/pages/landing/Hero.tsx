@@ -45,12 +45,16 @@ export function CopyCommand() {
         setTimeout(() => setDone(false), 1400);
       }}
       title="Copy command"
+      aria-label={`Copy command: ${COMMAND}`}
     >
       <span>
         <span className="prompt">$ </span>
         {COMMAND}
       </span>
       {done ? <Check size={15} /> : <Copy size={15} />}
+      <span className="sr-only" aria-live="polite">
+        {done ? "Copied" : ""}
+      </span>
     </button>
   );
 }
