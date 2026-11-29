@@ -38,7 +38,9 @@ async function main(): Promise<void> {
       bridge_svm_strict_cpi?: string[];
     };
   };
-  const live = (await restGet<Live>("/qorechain/crossvm/v1/params")).params;
+  // The endpoint answers with the parameters at the top level (older nodes wrap them in `params`).
+  const raw = await restGet<Live & Live["params"]>("/qorechain/crossvm/v1/params");
+  const live = raw.params ?? raw;
   const entry = `cosmwasm:${target}`;
   if (live.bridge_allowed_targets.includes(entry)) {
     console.log("The registry is already allowlisted; nothing to do.");

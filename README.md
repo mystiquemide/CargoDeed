@@ -37,7 +37,7 @@ Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Liv
 
 Earlier versions, kept for their proof runs: `CargoDeedLedger` v1 settling in QOR, [`0x817a3D3b…`](https://explore.qore.network/address/0x817a3D3b3F8b3B07fbC9240c7fD717666879a2C2?network=testnet).
 
-Video: _added at submission_
+Web app: [cargodeed.midelabs.xyz](https://cargodeed.midelabs.xyz) (deed explorer, document verifier, proof runs). Video: _added at submission_
 
 ## The problem
 
@@ -249,9 +249,9 @@ run 2 ([issue](https://explore.qore.network/tx/0xa717c7ab5633485e6d3b0bb3a1319a3
 
 | Step | Status |
 |---|---|
-| Store `cargodeed-registry` by governance (proposal #54) | submitted, [tx](https://explore.qore.network/tx/FFD65B2C2796AFCA5552571B6DFF8CD4CBEDF5752684B9811516B74B4A72402D?network=testnet) |
-| Instantiate at the pre-computed address, controller = House | after the store vote |
-| Allowlist the registry for the bridge, pinned to its code | after instantiation |
+| Store `cargodeed-registry` by governance | proposal #55 passed: validators rebuilt the source, matched the checksum and voted yes; stored as code 868 |
+| Instantiate at the pre-computed address, controller = House, no admin | [8D636329…](https://explore.qore.network/tx/8D636329EFDD418774088A9F17E5C4F76539807C61F08C88618918ECAA788028?network=testnet) |
+| Allowlist the registry for the bridge, pinned to code 868 | proposal #56, [60BAC35D…](https://explore.qore.network/tx/60BAC35D1EB5D812DF2633A6069567E3279B4A9CA8021F2651CADD378332A4FB?network=testnet) |
 | Full shipment with the title on the Native lane, and a mined reverted transaction where neither lane changes | `pnpm deed e2e` |
 
 ## Tests
