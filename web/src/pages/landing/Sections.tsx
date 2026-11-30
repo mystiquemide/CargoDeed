@@ -3,9 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { deedCount } from "../../lib/chain";
-import { CONTRACTS, REGISTRY, REPO, evmTx } from "../../lib/config";
+import { CONTRACTS, REGISTRY, REPO } from "../../lib/config";
 import { ATTACK_LABELS, RUNS, type ProofStep } from "../../lib/proofs";
-import { Reveal, short } from "../../components/ui";
+import { Reveal, TxLink, short } from "../../components/ui";
 import { CopyCommand } from "./Hero";
 
 const latest = RUNS[0];
@@ -401,9 +401,9 @@ export function WhatChanges() {
               <span className="lp-label">One transaction</span>
               <b>Settle</b>
               {settle?.tx ? (
-                <a className="mono" href={evmTx(settle.tx)} target="_blank" rel="noreferrer">
+                <TxLink hash={settle.tx} className="mono">
                   {short(settle.tx, 6, 4)}
-                </a>
+                </TxLink>
               ) : null}
             </div>
           </div>

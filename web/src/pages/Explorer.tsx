@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftRight, FileSearch, FileSignature, Inbox, PackageCheck, RotateCcw, Search, Wallet } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, FileSearch, FileSignature, Inbox, PackageCheck, RotateCcw, Search, Wallet } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { deedCount, findByBill, readDeed, type DeedEvent, type DeedView } from "../lib/chain";
-import { CONTRACTS, REGISTRY, evmAddress, evmTx, type ContractKey } from "../lib/config";
-import { ChainError, CopyText, ExtLink, Party, SealMark, Skeleton, StateMessage, amount, short } from "../components/ui";
+import { CONTRACTS, REGISTRY, evmAddress, type ContractKey } from "../lib/config";
+import { ChainError, CopyText, ExtLink, Party, SealMark, Skeleton, StateMessage, TxLink, amount, short } from "../components/ui";
 
 const ORDER: ContractKey[] = ["ledger", "house", "ledgerQor"];
 
@@ -93,7 +93,7 @@ function DeedDetail({ deed }: { deed: DeedView }) {
       <div className="card card-pad">
         <h3 style={{ marginBottom: 6 }}>History</h3>
         <p className="muted" style={{ margin: "0 0 8px", fontSize: 14 }}>
-          Every step below is a transaction on the testnet. Title actions carry an ML-DSA-87 signature checked by pqcVerify.
+          Every step below is a transaction on the testnet. Title actions carry an ML-DSA-87 signature checked by pqcVerify. QoreChain's explorer opens on Mainnet by default: switch it to Testnet at the top to see them.
         </p>
         <div className="timeline">
           {deed.events.map((e) => {
@@ -115,7 +115,9 @@ function DeedDetail({ deed }: { deed: DeedView }) {
                     <span> · block {e.block.toString()}</span>
                   </div>
                 </div>
-                <ExtLink href={evmTx(e.tx)}>tx</ExtLink>
+                <TxLink hash={e.tx}>
+                  tx <ArrowUpRight size={14} />
+                </TxLink>
               </div>
             );
           })}

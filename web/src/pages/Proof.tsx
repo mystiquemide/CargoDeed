@@ -1,8 +1,8 @@
 import { CircleCheck, ExternalLink, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { CONTRACTS, REPO, evmAddress, evmTx } from "../lib/config";
+import { CONTRACTS, REPO, evmAddress } from "../lib/config";
 import { ATTACK_LABELS, RUNS, type ProofStep } from "../lib/proofs";
-import { SealMark, short } from "../components/ui";
+import { SealMark, TxLink, short } from "../components/ui";
 
 const STEP_LABEL: Record<string, string> = {
   seal: "Documents sealed to the buyer and exporter (ML-KEM-1024)",
@@ -95,9 +95,9 @@ export function Proof() {
                           in settle
                         </span>
                       ) : s.tx ? (
-                        <a className="link" href={evmTx(s.tx)} target="_blank" rel="noreferrer">
+                        <TxLink hash={s.tx}>
                           tx <ExternalLink size={13} />
-                        </a>
+                        </TxLink>
                       ) : (
                         <span className="muted" style={{ fontSize: 13 }}>
                           local
@@ -132,7 +132,7 @@ export function Proof() {
                 ))}
               </div>
               <p className="muted" style={{ fontSize: 13.5, margin: 0 }}>
-                Attacks are eth_calls against the live contract: the same code path as a transaction, without paying gas to be refused.
+                Attacks are eth_calls against the live contract: the same code path as a transaction, without paying gas to be refused. QoreChain's explorer opens on Mainnet by default: switch it to Testnet at the top to see the transactions.
               </p>
             </div>
           </div>

@@ -90,6 +90,15 @@ async function readShipment(key: ContractKey, id: number): Promise<Shipment | nu
 }
 
 /** Reads a deed. All reads run in parallel; pass withEvents = false when the history isn't shown. */
+/** QoreChain's explorer indexes Cosmos transaction hashes; an EVM transaction is wrapped in one. */
+export async function cosmosTxHash(evmHash: string): Promise<string | null> {
+  const q = encodeURIComponent(`ethereum_tx.ethereumTxHash='${evmHash}'`);
+  const res = await fetch(`${NETWORK.rest}/cosmos/tx/v1beta1/txs?query=${q}&pagination.limit=1`);
+  if (!res.ok) return null;
+  const body = (await res.json()) as { tx_responses?: { txhash: string }[] };
+  return body.tx_responses?.[0]?.txhash ?? null;
+}
+
 export async function readDeed(key: ContractKey, id: number, withEvents = true): Promise<DeedView | null> {
   const c = CONTRACTS[key];
   const [[carrier, holder, surrendered], [buyer, price, expires], shipment, events] = await Promise.all([

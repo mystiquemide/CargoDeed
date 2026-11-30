@@ -1,6 +1,8 @@
 import { ArrowUpRight, Check, CloudOff, Copy, RotateCw } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { formatUnits } from "viem";
+import { cosmosTxHash } from "../lib/chain";
 import { NETWORK, PARTIES, evmAddress } from "../lib/config";
 
 /** Static wrapper. The hero carries the page's only entrance motion. */
@@ -83,6 +85,23 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
         {done ? "Copied" : ""}
       </span>
     </button>
+  );
+}
+
+export const EXPLORER_HINT = "Opens QoreChain's explorer. If it shows Mainnet, switch it to Testnet at the top.";
+
+/** Links a transaction to QoreChain's explorer by its Cosmos hash, resolving EVM hashes through the REST API. */
+export function TxLink({ hash, children, className = "link" }: { hash: string; children: ReactNode; className?: string }) {
+  const evm = hash.startsWith("0x");
+  const resolved = useQuery({ queryKey: ["cosmos-hash", hash], queryFn: () => cosmosTxHash(hash), enabled: evm, staleTime: Infinity });
+  const native = evm ? resolved.data : hash;
+  const href = native
+    ? `${NETWORK.explorer}/tx/${native}`
+    : `${NETWORK.rest}/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(`ethereum_tx.ethereumTxHash='${hash}'`)}`;
+  return (
+    <a className={className} href={href} target="_blank" rel="noreferrer" title={EXPLORER_HINT}>
+      {children}
+    </a>
   );
 }
 

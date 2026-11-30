@@ -63,7 +63,6 @@ export const PARTIES: Record<string, string> = {
   "0x29c3d570b87988e66a91be789e46f28d4990cb22": "Relayer",
 };
 
-export const evmTx = (hash: string) => `${NETWORK.explorer}/tx/${hash}?network=testnet`;
 export const evmAddress = (address: string) => `${NETWORK.explorer}/address/${address}?network=testnet`;
 
 export const DEED_ABI = [
