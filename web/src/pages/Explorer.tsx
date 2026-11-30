@@ -156,7 +156,7 @@ function RecentDeeds({ contract, onPick }: { contract: ContractKey; onPick: (id:
       <div className="card">
         {contract === "house" ? (
           <StateMessage icon={<Inbox size={22} color="#6b7280" />} title="No cross-VM deeds yet">
-            The House contract writes title to the Native registry <span className="mono">{short(REGISTRY, 10, 6)}</span> once governance proposal #57 allows it.
+            The House contract writes title to the Native registry <span className="mono">{short(REGISTRY, 10, 6)}</span> once governance proposal #59 allows it (voting ends 30 Nov, 20:14 UTC).
             Ledger deeds already work, so try Ledger (fUSD).
           </StateMessage>
         ) : (
