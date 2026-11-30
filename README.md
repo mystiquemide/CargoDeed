@@ -14,6 +14,7 @@ CargoDeed is a post-quantum electronic bill of lading on [QoreChain](https://www
 
 Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Live on the `qorechain-diana` testnet.
 
+- [The app](#the-app)
 - [The problem](#the-problem)
 - [What CargoDeed does](#what-cargodeed-does)
 - [How it works](#how-it-works)
@@ -42,6 +43,15 @@ Earlier versions, kept for their proof runs: `CargoDeedLedger` v1 settling in QO
 Web app: [cargodeed.midelabs.xyz](https://cargodeed.midelabs.xyz) (deed explorer, document verifier, proof runs). Video: _added at submission_
 
 Explorer links point to QoreChain's explorer, which opens on Mainnet by default. Switch it to Testnet at the top of the page to see these transactions. EVM transactions are linked by the Cosmos transaction that carries them.
+
+## The app
+
+| | |
+|---|---|
+| ![Landing page with the latest deed read from the chain](docs/screens/landing.jpg) | ![Deed explorer showing deed #2 and its on-chain history](docs/screens/explorer.jpg) |
+| **Landing.** The latest settled deed, read live from the testnet. | **Explorer.** Any deed by number or bill, with every transaction. |
+| ![Document verifier matching a sealed envelope to deed #2](docs/screens/verify.jpg) | ![Proof page listing every step and refused attack of a run](docs/screens/proof.jpg) |
+| **Verify.** Hashes a sealed envelope in the browser and finds its deed. | **Proof.** Each end-to-end run, step by step, with the attacks refused. |
 
 ## The problem
 
@@ -202,6 +212,8 @@ Native code on QoreChain can only be stored by governance, and `MsgStoreCode` si
 **Binding the title to the documents.** The deed stores the envelope's SHA-256. One changed bit and the envelope neither decrypts nor matches.
 
 **Transactions.** Every Native transaction in this project is signed hybrid. EVM transactions are admitted only through windows opened by hybrid-signed messages.
+
+**What QoreChain's explorer shows.** The explorer tags CargoDeed's EVM transactions "not quantum-safe" with a "post-quantum authorized window" badge. That label describes the transaction envelope, which is secp256k1 like every EVM transaction. What moves a deed is the ML-DSA-87 signature inside the call, which the contract checks through pqcVerify before any state changes. A valid envelope carrying only a classical signature is refused with `BadPqcSignature`, and every end-to-end run tries exactly that.
 
 All threats and defences, each mapped to the test or command that checks it: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
