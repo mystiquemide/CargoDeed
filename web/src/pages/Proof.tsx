@@ -1,7 +1,7 @@
 import { CircleCheck, ExternalLink, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { CONTRACTS, REPO, evmAddress } from "../lib/config";
-import { ATTACK_LABELS, RUNS, type ProofStep } from "../lib/proofs";
+import { ATTACK_LABELS, RUNS, shortReason, type ProofStep } from "../lib/proofs";
 import { SealMark, TxLink, short } from "../components/ui";
 
 const STEP_LABEL: Record<string, string> = {
@@ -59,7 +59,7 @@ export function Proof() {
         <div className="seg" role="tablist" aria-label="Run" style={{ marginBottom: 24, flexWrap: "wrap" }}>
           {RUNS.map((r, k) => (
             <button key={r.file} role="tab" aria-selected={k === i} className={k === i ? "on" : ""} onClick={() => setI(k)}>
-              Run {RUNS.length - k}, {r.currency}
+              Run {RUNS.length - k}, {r.currency}{r.mode === "house" ? ", cross-VM" : ""}
             </button>
           ))}
         </div>
@@ -127,7 +127,7 @@ export function Proof() {
                   <div className="refusal" key={k}>
                     <ShieldCheck size={18} />
                     <span>{ATTACK_LABELS[k] ?? k}</span>
-                    <span className="mono muted">{reason}</span>
+                    <span className="mono muted">{shortReason(reason)}</span>
                   </div>
                 ))}
               </div>

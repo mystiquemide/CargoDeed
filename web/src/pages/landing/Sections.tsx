@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { deedCount } from "../../lib/chain";
 import { CONTRACTS, REGISTRY, REPO } from "../../lib/config";
-import { ATTACK_LABELS, RUNS, type ProofStep } from "../../lib/proofs";
+import { ATTACK_LABELS, RUNS, shortReason, type ProofStep } from "../../lib/proofs";
 import { Reveal, TxLink, short } from "../../components/ui";
 import { CopyCommand } from "./Hero";
 
@@ -271,7 +271,7 @@ export function ProductRows() {
                 </Link>
               ) : (
                 <span className="muted" style={{ fontSize: 14 }}>
-                  First cross-VM deed lands once governance proposal #59 passes on 30 Nov
+                  Reading the House contract on testnet
                 </span>
               )
             }
@@ -364,7 +364,7 @@ export function WhatChanges() {
                 <div key={k}>
                   <ShieldCheck size={16} />
                   <span>{ATTACK_LABELS[k] ?? k}</span>
-                  <span className="mono">{reason}</span>
+                  <span className="mono">{shortReason(reason)}</span>
                 </div>
               ))}
             </div>
@@ -484,7 +484,7 @@ export function Faq() {
     },
     {
       q: "What runs on the testnet today?",
-      a: `${RUNS.length} full shipments have run end to end on the Ledger contracts, in QOR and in fUSD, with every attack refused. The Native registry is stored by governance and controlled by the House contract. Cross-VM settlement goes live once the bridge allowlist proposal passes.`,
+      a: `${RUNS.length} full shipments have run end to end, in QOR and in fUSD, with every attack refused. The latest is cross-VM: the House contract pays the exporter on the EVM lane and moves the title in the Native registry through the CrossVM bridge, in one transaction. The registry was stored by governance proposal #55 and opened to the bridge by #59.`,
     },
     {
       q: "Can I check it myself?",

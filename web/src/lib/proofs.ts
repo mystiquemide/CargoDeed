@@ -29,6 +29,9 @@ export const RUNS: ProofRun[] = Object.entries(files)
   })
   .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
 
+/** Bridge refusals carry the Native contract's whole error; show who refused instead. */
+export const shortReason = (reason: string) => (reason.startsWith("BridgeCallFailed") ? "Native registry refused" : reason);
+
 export const ATTACK_LABELS: Record<string, string> = {
   classicalEndorse: "Endorse with the holder's classical secp256k1 key only",
   forgedEndorse: "Endorse with an attacker's own ML-DSA-87 key",

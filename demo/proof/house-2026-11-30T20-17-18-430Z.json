@@ -1,0 +1,141 @@
+{
+  "mode": "house",
+  "contract": "0x26390E0dbb2DAfB2dFBF39A495c1E7AbD03b4968",
+  "chain": "qorechain-diana",
+  "steps": [
+    {
+      "step": "seal",
+      "at": "2026-11-30T20:17:18.430Z",
+      "bl": "CDGH2611302017170",
+      "envelopeBytes": 4141,
+      "docsHash": "0x9e95528463b1e027cb3adc2cfb5d95938c538009f7cbbdeb319f95f654f3df9b",
+      "recipients": [
+        "qor12med88m62z3fslxccaf3fj279kknsu3js7ep94",
+        "qor1fpvcqdfkax5mv37jkg3gkx4wcqegej08x6m0dh"
+      ]
+    },
+    {
+      "step": "issue",
+      "at": "2026-11-30T20:17:30.787Z",
+      "from": "relayer",
+      "tx": "0x62cf1a42511fd11268fce0cf489f824f3dc7e05b6b89a0b381b0b935731edd7d",
+      "block": 11047416,
+      "gasUsed": 909554,
+      "explorer": "https://explore.qore.network/tx/0x62cf1a42511fd11268fce0cf489f824f3dc7e05b6b89a0b381b0b935731edd7d?network=testnet"
+    },
+    {
+      "step": "convert",
+      "at": "2026-11-30T20:17:35.596Z",
+      "denom": "erc20:0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+      "amount": "250000000",
+      "receiver": "0x56f2d39F7a50a2987CD8c75314C95E2DaD387232",
+      "tx": "A1B67F23030ACCA6031FD05736FE3600A958739918FFB9913172E251D380DD13",
+      "explorer": "https://explore.qore.network/tx/A1B67F23030ACCA6031FD05736FE3600A958739918FFB9913172E251D380DD13?network=testnet"
+    },
+    {
+      "step": "approve",
+      "at": "2026-11-30T20:17:55.779Z",
+      "from": "buyer",
+      "token": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+      "amount": "250000000",
+      "tx": "0xfc9a68056a40c325bf1093c4ec1f6e2fa7d7a4aeeb5eee6ab9fb97661c81bbef",
+      "explorer": "https://explore.qore.network/tx/0xfc9a68056a40c325bf1093c4ec1f6e2fa7d7a4aeeb5eee6ab9fb97661c81bbef?network=testnet"
+    },
+    {
+      "step": "lock",
+      "at": "2026-11-30T20:17:57.287Z",
+      "from": "buyer",
+      "tx": "0x39fe485f9edce465e759b966f7158fd3bb6fec6448103621626a559216295e77",
+      "block": 11047434,
+      "gasUsed": 125315,
+      "explorer": "https://explore.qore.network/tx/0x39fe485f9edce465e759b966f7158fd3bb6fec6448103621626a559216295e77?network=testnet"
+    },
+    {
+      "step": "attacks",
+      "at": "2026-11-30T20:17:58.990Z",
+      "deed": 1,
+      "simulated": true,
+      "results": {
+        "classicalEndorse": "BadPqcSignature",
+        "forgedEndorse": "BadPqcSignature",
+        "buyerEndorse": "BadPqcSignature",
+        "surrenderDuringOffer": "OfferLive",
+        "refundEarly": "OfferLive",
+        "clonedBill": "BridgeCallFailed: y cross-VM call failed: bill of lading CDGH2611302017170 was already issued: execute wasm contract failed: CosmWasm contract execution failed",
+        "containerLive": "BridgeCallFailed: y cross-VM call failed: container MSKU02017171 already carries a live deed: execute wasm contract failed: CosmWasm contract execution failed",
+        "jsonInjection": "BadField",
+        "exporterIssues": "BadPqcSignature",
+        "nativeRefusal": "BridgeCallFailed: y cross-VM call failed: refused on purpose by the Native contract: execute wasm contract failed: CosmWasm contract execution failed"
+      }
+    },
+    {
+      "step": "settle",
+      "at": "2026-11-30T20:18:00.437Z",
+      "from": "relayer",
+      "tx": "0x5bfccbd120535894dfe2f076e7133bf232523a4ed542bcfd3b1b162ba104330d",
+      "block": 11047436,
+      "gasUsed": 829873,
+      "explorer": "https://explore.qore.network/tx/0x5bfccbd120535894dfe2f076e7133bf232523a4ed542bcfd3b1b162ba104330d?network=testnet"
+    },
+    {
+      "step": "payout",
+      "at": "2026-11-30T20:18:00.504Z",
+      "to": "exporter",
+      "amount": "250000000",
+      "currency": "fUSD"
+    },
+    {
+      "step": "open",
+      "at": "2026-11-30T20:18:00.798Z",
+      "bl": "CDGH2611302017170",
+      "who": "buyer",
+      "hashMatchesDeed": true,
+      "plaintextChars": 757
+    },
+    {
+      "step": "tamper",
+      "at": "2026-11-30T20:18:00.962Z",
+      "bl": "CDGH2611302017170",
+      "refused": "DECRYPTION_FAILED",
+      "hashMatchesDeed": false
+    },
+    {
+      "step": "non-recipient",
+      "at": "2026-11-30T20:18:01.009Z",
+      "bl": "CDGH2611302017170",
+      "who": "carrier",
+      "refused": "NOT_A_RECIPIENT"
+    },
+    {
+      "step": "atomicity",
+      "at": "2026-11-30T20:18:03.843Z",
+      "tx": "0xcc4b32ee9a1c64263a279fd36e48f8a668df024041213c7601810952b258ca68",
+      "status": "reverted",
+      "evmCount": [
+        1,
+        1
+      ],
+      "nativeCount": [
+        1,
+        1
+      ],
+      "explorer": "https://explore.qore.network/tx/0xcc4b32ee9a1c64263a279fd36e48f8a668df024041213c7601810952b258ca68?network=testnet"
+    },
+    {
+      "step": "surrender",
+      "at": "2026-11-30T20:18:09.178Z",
+      "from": "relayer",
+      "tx": "0x5e073d30f7e8950fe97a916556645684596fd7cc0199a49554b67a93db7cdf1f",
+      "block": 11047440,
+      "gasUsed": 806106,
+      "explorer": "https://explore.qore.network/tx/0x5e073d30f7e8950fe97a916556645684596fd7cc0199a49554b67a93db7cdf1f?network=testnet"
+    },
+    {
+      "step": "surrendered-resale",
+      "at": "2026-11-30T20:18:09.801Z",
+      "deed": 1,
+      "simulated": true,
+      "result": "DeedSurrendered"
+    }
+  ]
+}

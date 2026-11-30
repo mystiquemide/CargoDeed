@@ -261,14 +261,25 @@ run 2 ([issue](https://explore.qore.network/tx/F69D43C88F7267C38D1648B7ED70F328D
 
 "Simulated" attacks are `eth_call`s against the live contract on the testnet: the same code path as a transaction, without paying gas to be refused.
 
-### Cross-VM (`CargoDeedHouse` + Native registry)
+### Cross-VM shipment (`CargoDeedHouse` + Native registry)
 
-| Step | Status |
-|---|---|
-| Store `cargodeed-registry` by governance | proposal #55 passed: validators rebuilt the source, matched the checksum and voted yes; stored as code 868 |
-| Instantiate at the pre-computed address, controller = House, no admin | [8D636329…](https://explore.qore.network/tx/8D636329EFDD418774088A9F17E5C4F76539807C61F08C88618918ECAA788028) |
-| Allowlist the registry for the bridge, pinned to code 868 | proposals #56 and #57 closed without quorum; the QoreChain team resubmitted the same change as proposal #59, which the validators voted yes. Voting ends 30 Nov 20:14 UTC |
-| Full shipment with the title on the Native lane, and a mined reverted transaction where neither lane changes | `pnpm deed e2e` |
+The first shipment with the title on the Native lane, run with `CARGODEED_MODE=house pnpm deed e2e 250` on 30 November, right after proposal #59 opened the bridge. Every title write goes from the EVM contract through the CrossVM bridge `0x0901` into `cargodeed-registry`, in the same transaction as the payment. Log: [`demo/proof/house-2026-11-30T20-17-18-430Z.json`](demo/proof/house-2026-11-30T20-17-18-430Z.json).
+
+| Step | Result | Transaction |
+|---|---|---|
+| Store `cargodeed-registry` by governance | proposal #55 passed: validators rebuilt the source, matched the checksum and voted yes; stored as code 868 | |
+| Instantiate at the pre-computed address, controller = House, no admin | instantiated | [8D636329…](https://explore.qore.network/tx/8D636329EFDD418774088A9F17E5C4F76539807C61F08C88618918ECAA788028) |
+| Allowlist the registry for the bridge, pinned to code 868 | #56 and #57 closed without quorum; the QoreChain team resubmitted the change as #59, passed 30 Nov | proposal #59 |
+| Carrier issues deed #1; the registry records bill CDGH2611302017170 | issued on both lanes | [0x62cf1a42…](https://explore.qore.network/tx/0B5A26D111EA6D580861FBEC33067CFE53E40E05ABBD7D7D8DF05C6223F0E368) |
+| Buyer locks 250 fUSD | locked | [0x39fe485f…](https://explore.qore.network/tx/C03FB2D26F2C445AFD5474991E0F55E8189704ADBC315C09CE78B70989EA18F5) |
+| The real carrier re-issues the same bill | refused by the Native registry: "bill of lading CDGH2611302017170 was already issued" | simulated |
+| A second live deed for the same container | refused by the Native registry: "container MSKU02017171 already carries a live deed" | simulated |
+| Eight other attacks (classical key, forged key, self-endorse, early surrender, early refund, JSON injection, carrier impersonation, a Native refusal) | all refused | simulated |
+| Exporter endorses: 250 fUSD paid and title moved on the Native registry, one tx | settled | [0x5bfccbd1…](https://explore.qore.network/tx/540BFAAA2DAC99D376284747A73CDECE92DE6A5638E54FDCFF548296FCE425C9) |
+| A mined transaction the Native registry refuses | reverted; deed count 1 to 1 on both lanes | [0xcc4b32ee…](https://explore.qore.network/tx/471C59E89DF675AC070E161B2123C2B21486377D6B781F983E57D59A9E8BCD79) |
+| Buyer surrenders; the registry marks the deed surrendered | surrendered on both lanes | [0x5e073d30…](https://explore.qore.network/tx/56552D8CFBCF8AC0097398B62189C8619FAD53716F6D1F7820E1E301FD5CAAD9) |
+
+The registry's own record, read with a `by_bl` query: deed 1, bill CDGH2611302017170, holder `0x56f2…7232` (the buyer), status `surrendered`.
 
 ## Tests
 
@@ -311,7 +322,7 @@ The fuzz tests cover payment conservation for any price, signatures over any oth
 
 `cargodeed-registry` (Native): execute `issue`, `transfer`, `surrender`, `fail` (controller only); query `config`, `deed`, `by_bl`, `count`, `latest`.
 
-Gas on the testnet, with the real ML-DSA-87 verification (fUSD run receipts): `issue` 574,892, `lock` 125,408 (including the token transfer), `settle` 348,118 (including the payout), `surrender` 232,817. Verifying a 4,627-byte ML-DSA-87 signature is most of `issue`, `settle` and `surrender`; `issue` also stores the shipment record.
+Gas on the testnet, with the real ML-DSA-87 verification (fUSD run receipts): `issue` 574,892, `lock` 125,408 (including the token transfer), `settle` 348,118 (including the payout), `surrender` 232,817. Verifying a 4,627-byte ML-DSA-87 signature is most of `issue`, `settle` and `surrender`; `issue` also stores the shipment record. With the title also written to the Native registry through the bridge (cross-VM run): `issue` 909,554, `settle` 829,873, `surrender` 806,106.
 
 ## Run it yourself
 
@@ -363,7 +374,7 @@ To deploy your own copy: in `native/`, `pnpm propose-store`, wait for the vote, 
 | Cross-VM requirement | Where |
 |---|---|
 | An EVM contract atomically calls an approved Native contract | `CargoDeedHouse.settle` → `_recordTransfer` → `_callNative` → `cargodeed-registry` `transfer`, likewise for `issue` and `surrender` |
-| Atomic execution shown on testnet | `pnpm deed atomicity`: a mined, reverted transaction where neither lane changes; the House tests where a Native refusal undoes issue, settle and surrender |
+| Atomic execution shown on testnet | the cross-VM shipment above: issue, settle and surrender each write both lanes in one tx, and [a mined, reverted transaction](https://explore.qore.network/tx/471C59E89DF675AC070E161B2123C2B21486377D6B781F983E57D59A9E8BCD79) leaves both unchanged; the House tests where a Native refusal undoes issue, settle and surrender |
 
 | Encrypted Apps requirement | Where |
 |---|---|
