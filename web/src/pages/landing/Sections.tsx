@@ -271,7 +271,7 @@ export function ProductRows() {
                 </Link>
               ) : (
                 <span className="muted" style={{ fontSize: 14 }}>
-                  First cross-VM deed lands once governance proposal #56 passes
+                  First cross-VM deed lands once governance proposal #57 passes
                 </span>
               )
             }

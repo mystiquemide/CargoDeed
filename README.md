@@ -253,7 +253,7 @@ run 2 ([issue](https://explore.qore.network/tx/0xa717c7ab5633485e6d3b0bb3a1319a3
 |---|---|
 | Store `cargodeed-registry` by governance | proposal #55 passed: validators rebuilt the source, matched the checksum and voted yes; stored as code 868 |
 | Instantiate at the pre-computed address, controller = House, no admin | [8D636329…](https://explore.qore.network/tx/8D636329EFDD418774088A9F17E5C4F76539807C61F08C88618918ECAA788028?network=testnet) |
-| Allowlist the registry for the bridge, pinned to code 868 | proposal #56, [60BAC35D…](https://explore.qore.network/tx/60BAC35D1EB5D812DF2633A6069567E3279B4A9CA8021F2651CADD378332A4FB?network=testnet) |
+| Allowlist the registry for the bridge, pinned to code 868 | proposal #56 ([60BAC35D…](https://explore.qore.network/tx/60BAC35D1EB5D812DF2633A6069567E3279B4A9CA8021F2651CADD378332A4FB?network=testnet)) closed without quorum; resubmitted as proposal #57 ([29758378…](https://explore.qore.network/tx/29758378CA6EFFE57F9FC3879728FEC4CDDE7FB7CB07254581D544354C478101?network=testnet)), voting until 30 Nov 07:40 UTC |
 | Full shipment with the title on the Native lane, and a mined reverted transaction where neither lane changes | `pnpm deed e2e` |
 
 ## Tests
