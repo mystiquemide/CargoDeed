@@ -2214,3 +2214,42 @@ main:focus {
     animation: none;
   }
 }
+
+/* in-browser signature check */
+
+.sig-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 8px;
+  font-size: 13.5px;
+}
+
+.sig-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--color-slate);
+}
+
+.sig-check.ok {
+  color: var(--color-teal-ink);
+  font-weight: 500;
+}
+
+.sig-check.bad {
+  color: #b42318;
+  font-weight: 500;
+}
+
+.sig-check.warn {
+  color: #a16207;
+}
+
+.sig-check svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}

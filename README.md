@@ -36,7 +36,7 @@ Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Liv
 
 No install, no wallet:
 
-1. Open the cross-VM deed on the live site: [deed #1 on CargoDeedHouse](https://cargodeed.midelabs.xyz/explorer?c=house&id=1). Its title, holder and history are read from the testnet as the page loads.
+1. Open the cross-VM deed on the live site: [deed #1 on CargoDeedHouse](https://cargodeed.midelabs.xyz/explorer?c=house&id=1). Its title, holder and history are read from the testnet as the page loads. Press **Check the signatures in your browser**: each ML-DSA-87 signature is verified on your machine with `@qorechain/pqc`, against the signer's key on chain.
 2. Download [its sealed documents](https://github.com/mystiquemide/CargoDeed/raw/main/demo/documents/CDGH2611302017170.qoreseal) and drop the file on [Verify documents](https://cargodeed.midelabs.xyz/verify). Your browser hashes it and finds the deed that carries it.
 3. Ask the Native registry yourself:
 
@@ -207,6 +207,7 @@ Native code on QoreChain can only be stored by governance, and `MsgStoreCode` si
 | On-chain KEM keys and recipient cards | The buyer's encryption key is on chain and bound to its account by a card signed with ML-DSA-87 and secp256k1 | `pnpm deed setup`, [`demo/cards`](demo/cards) |
 | `@qorechain/sdk` | Unified accounts, key registration, windows, proposals, ML-DSA-87 signing | everywhere |
 | `@qorechain/qoresign` | The eth_secp256k1 classical key for recipient cards | `pnpm deed setup` |
+| `@qorechain/pqc` | The deed explorer re-checks every issue, endorse and surrender signature in the visitor's browser: the signature from the transaction's call data, the message the contract signed (read at the block before), the signer's key from `pqcKeyStatus` | [`web/src/lib/pqcCheck.ts`](web/src/lib/pqcCheck.ts) |
 | `create-qorechain-dapp` | Scaffolded the Foundry and CosmWasm projects | `evm/`, `native/` |
 | Fest stablecoin fUSD and the ERC-20 module | Settlement currency; the faucet's bank coins are converted to the ERC-20 form with `MsgConvertCoin` before the buyer approves and locks | [`CargoDeedCore`](evm/src/CargoDeedCore.sol) `payToken`, `ensureErc20` in [`cargodeed.ts`](evm/scripts/cargodeed.ts) |
 | QoreScan | CycloneDX 1.6 cryptographic inventory (CBOM) of the contracts and every party's keys, mapped to FINMA Guidance 05/2026 | [`docs/cbom/`](docs/cbom), `pnpm cbom` |

@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftRight, ArrowUpRight, FileSearch, FileSignature, Inbox, PackageCheck, RotateCcw, Search, Wallet } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, CircleAlert, CircleCheck, FileSearch, FileSignature, Inbox, Loader2, PackageCheck, RotateCcw, Search, ShieldCheck, Wallet } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { deedCount, findByBill, readDeed, type DeedEvent, type DeedView } from "../lib/chain";
+import type { SigCheck } from "../lib/pqcCheck";
 import { CONTRACTS, REGISTRY, evmAddress, type ContractKey } from "../lib/config";
 import { ChainError, CopyText, ExtLink, Party, SealMark, Skeleton, StateMessage, TxLink, amount, short } from "../components/ui";
 
@@ -16,8 +17,54 @@ const EVENT_META: Record<DeedEvent["kind"], { icon: typeof Wallet; title: string
   Refunded: { icon: RotateCcw, title: "Payment refunded to the buyer" },
 };
 
+const SIGNED: DeedEvent["kind"][] = ["Issued", "Settled", "Surrendered"];
+
+type CheckState = { state: "running" } | { state: "done"; result: SigCheck } | { state: "error" };
+
+function SigResult({ check }: { check?: CheckState }) {
+  if (!check) return null;
+  if (check.state === "running")
+    return (
+      <div className="sig-check">
+        <Loader2 className="spin" size={14} /> Checking the ML-DSA-87 signature
+      </div>
+    );
+  if (check.state === "error")
+    return (
+      <div className="sig-check warn">
+        <CircleAlert size={14} /> The testnet didn't answer, so this signature wasn't checked
+      </div>
+    );
+  const r = check.result;
+  return r.ok ? (
+    <div className="sig-check ok">
+      <CircleCheck size={14} /> ML-DSA-87 signature verified in your browser: {r.keyBytes.toLocaleString("en-US")}-byte key, {r.sigBytes.toLocaleString("en-US")}-byte signature over{" "}
+      {r.messageBytes} bytes
+    </div>
+  ) : (
+    <div className="sig-check bad">
+      <CircleAlert size={14} /> This signature did not verify
+    </div>
+  );
+}
+
 function DeedDetail({ deed }: { deed: DeedView }) {
   const c = CONTRACTS[deed.contract];
+  const [checks, setChecks] = useState<Record<string, CheckState>>({});
+  const signed = deed.events.filter((e) => SIGNED.includes(e.kind));
+  const running = Object.values(checks).some((x) => x.state === "running");
+  const checkAll = async () => {
+    const { checkSignature } = await import("../lib/pqcCheck");
+    for (const e of signed) {
+      setChecks((m) => ({ ...m, [e.tx]: { state: "running" } }));
+      try {
+        const result = await checkSignature(deed.contract, e.tx);
+        setChecks((m) => ({ ...m, [e.tx]: { state: "done", result } }));
+      } catch {
+        setChecks((m) => ({ ...m, [e.tx]: { state: "error" } }));
+      }
+    }
+  };
   const s = deed.shipment;
   return (
     <div className="grid-2" style={{ alignItems: "start" }}>
@@ -95,6 +142,16 @@ function DeedDetail({ deed }: { deed: DeedView }) {
         <p className="muted" style={{ margin: "0 0 8px", fontSize: 14 }}>
           Every step below is a transaction on the testnet. Title actions carry an ML-DSA-87 signature checked by pqcVerify. QoreChain's explorer opens on Mainnet by default: switch it to Testnet at the top to see them.
         </p>
+        {signed.length ? (
+          <div className="sig-bar">
+            <button className="btn btn-ghost" onClick={() => void checkAll()} disabled={running}>
+              <ShieldCheck size={16} /> Check the signatures in your browser
+            </button>
+            <span className="muted">
+              Uses QoreChain's <span className="mono">@qorechain/pqc</span>: the signature from the transaction, the message the contract signed, the signer's key from the chain.
+            </span>
+          </div>
+        ) : null}
         <div className="timeline">
           {deed.events.map((e) => {
             const meta = EVENT_META[e.kind];
@@ -113,6 +170,9 @@ function DeedDetail({ deed }: { deed: DeedView }) {
                     {e.kind === "Issued" ? <>to <Party address={e.args.holder as string} /></> : null}
                     {e.kind === "Surrendered" ? <>by <Party address={e.args.holder as string} /></> : null}
                     <span> · block {e.block.toString()}</span>
+                  </div>
+                  <div aria-live="polite">
+                    <SigResult check={checks[e.tx]} />
                   </div>
                 </div>
                 <TxLink hash={e.tx}>
