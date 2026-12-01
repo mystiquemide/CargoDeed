@@ -231,7 +231,7 @@ function DeedDetail({ deed }: { deed: DeedView }) {
       <div className="card card-pad">
         <h3 style={{ marginBottom: 6 }}>History</h3>
         <p className="muted" style={{ margin: "0 0 8px", fontSize: 14 }}>
-          Every step below is a transaction on the testnet. Title actions carry an ML-DSA-87 signature checked by pqcVerify. QoreChain's explorer opens on Mainnet by default: switch it to Testnet at the top to see them.
+          Every step below is a transaction on the testnet. Title actions carry an ML-DSA-87 signature checked by pqcVerify.
         </p>
         {signed.length ? (
           <div className="sig-bar">

@@ -60,8 +60,6 @@ Earlier versions, kept for their proof runs: `CargoDeedLedger` v1 settling in QO
 
 Web app: [cargodeed.midelabs.xyz](https://cargodeed.midelabs.xyz) (deed explorer, document verifier, proof runs). Video: [youtu.be/zOxXWlevc30](https://youtu.be/zOxXWlevc30)
 
-Explorer links point to QoreChain's explorer, which opens on Mainnet by default. Switch it to Testnet at the top of the page to see these transactions. EVM transactions are linked by the Cosmos transaction that carries them.
-
 ## The app
 
 | | |
@@ -235,7 +233,7 @@ Native code on QoreChain can only be stored by governance, and `MsgStoreCode` si
 
 **What QoreChain's explorer shows.** The explorer tags CargoDeed's EVM transactions "not quantum-safe" with a "post-quantum authorized window" badge. That label describes the transaction envelope, which is secp256k1 like every EVM transaction. What moves a deed is the ML-DSA-87 signature inside the call, which the contract checks through pqcVerify before any state changes. A valid envelope carrying only a classical signature is refused with `BadPqcSignature`, and every end-to-end run tries exactly that.
 
-All threats and defences, each mapped to the test or command that checks it: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+All threats and defences, each mapped to the test or command that checks it: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). Where the contracts call pqcVerify and pqcKeyStatus, what each call protects and which tests cover it: [docs/AUDIT.md](docs/AUDIT.md).
 
 ## Proof on testnet
 
@@ -248,9 +246,9 @@ Run with `CARGODEED_MODE=ledger pnpm deed e2e 250`. The complete log, with every
 | Real `pqcVerify`, each party's own ML-DSA-87 signature | accepted (3 of 3) | read-only call |
 | Real `pqcVerify`, a forged ML-DSA-87 and a classical secp256k1 signature | refused (6 of 6) | read-only call |
 | Seal the trade documents to the buyer and exporter | 4,141-byte ML-KEM-1024 envelope | [`demo/documents`](demo/documents) |
-| Carrier issues deed #2 (4,627-byte signature over 352 bytes) | issued | [0x39022aca…](https://explore.qore.network/tx/FB7E793C0CFCA80374FBD0126B3D44509709301131C4F032C678F550E77B35C4) |
-| Convert 250 fUSD from bank coins to ERC-20 for the buyer (`MsgConvertCoin`, hybrid-signed) | converted | [AB5A3E20…](https://explore.qore.network/tx/AB5A3E20D57B094C30BA0CAEF5FB2BAC72B7EFFA9E69D60A64C14838CFDD41B8) |
-| Buyer approves and locks 250 fUSD | locked | [approve](https://explore.qore.network/tx/D783F1027E1F9004C339B6235F52F374F8081137F19612CDD3DE802A75ED83FB), [lock](https://explore.qore.network/tx/3105E6315B12B1F55811A2BC0248F8506CA01F394107F26F0340487CC45B47F7) |
+| Carrier issues deed #2 (4,627-byte signature over 352 bytes) | issued | [0x39022aca…](https://explore.qore.network/tx/FB7E793C0CFCA80374FBD0126B3D44509709301131C4F032C678F550E77B35C4?network=testnet) |
+| Convert 250 fUSD from bank coins to ERC-20 for the buyer (`MsgConvertCoin`, hybrid-signed) | converted | [AB5A3E20…](https://explore.qore.network/tx/AB5A3E20D57B094C30BA0CAEF5FB2BAC72B7EFFA9E69D60A64C14838CFDD41B8?network=testnet) |
+| Buyer approves and locks 250 fUSD | locked | [approve](https://explore.qore.network/tx/D783F1027E1F9004C339B6235F52F374F8081137F19612CDD3DE802A75ED83FB?network=testnet), [lock](https://explore.qore.network/tx/3105E6315B12B1F55811A2BC0248F8506CA01F394107F26F0340487CC45B47F7?network=testnet) |
 | Endorse with the holder's classical key only | refused: `BadPqcSignature` | simulated |
 | Endorse with an attacker's own ML-DSA-87 key | refused: `BadPqcSignature` | simulated |
 | The buyer endorses the deed to themself | refused: `BadPqcSignature` | simulated |
@@ -260,16 +258,16 @@ Run with `CARGODEED_MODE=ledger pnpm deed e2e 250`. The complete log, with every
 | A second live deed for the same container | refused: `ContainerLive` | simulated |
 | A deed whose goods field injects JSON | refused: `BadField` | simulated |
 | The exporter issues a deed in the carrier's name | refused: `BadPqcSignature` | simulated |
-| Exporter endorses: 250 fUSD paid and title moved in one tx | settled | [0x2aa0bc9a…](https://explore.qore.network/tx/0C636DAA73C696E0A839306ED7C54C3B0D9DD48019CE071C057D4AD6C2432C03) |
+| Exporter endorses: 250 fUSD paid and title moved in one tx | settled | [0x2aa0bc9a…](https://explore.qore.network/tx/0C636DAA73C696E0A839306ED7C54C3B0D9DD48019CE071C057D4AD6C2432C03?network=testnet) |
 | Buyer opens the documents, hash matches the deed | opened, match | local |
 | One flipped bit in the envelope | refused: `DECRYPTION_FAILED` | local |
 | The carrier (not a recipient) opens the documents | refused: `NOT_A_RECIPIENT` | local |
-| Buyer surrenders the deed | surrendered | [0xa6c773ce…](https://explore.qore.network/tx/2C495AA8BE9B677D1397A536CEDC515A8CE5CECAF17D5C71303AC2473FD02DB7) |
+| Buyer surrenders the deed | surrendered | [0xa6c773ce…](https://explore.qore.network/tx/2C495AA8BE9B677D1397A536CEDC515A8CE5CECAF17D5C71303AC2473FD02DB7?network=testnet) |
 | Lock a surrendered deed | refused: `DeedSurrendered` | simulated |
 
 Two earlier shipments settled in QOR on `CargoDeedLedger` v1, with the same nine attacks refused each time:
-run 1 ([issue](https://explore.qore.network/tx/81B5BD13EDA9439E30135B5E2FD8F9E5B8E0443F409EDB5E49057E2A8851AD15), [lock](https://explore.qore.network/tx/88897C054F7C68854F36446B4FADDA0BA87D76F93AFEB1E1E550895499E594A8), [settle](https://explore.qore.network/tx/21B7088E80FCF21C92F2B3790D06A1EADB5EE38097FA59010CDF8F5616F498C7), [surrender](https://explore.qore.network/tx/6C2F8984D07A9C5664756D08FB937B6B2F975F549A55A33341F30F2C896406A1)) and
-run 2 ([issue](https://explore.qore.network/tx/F69D43C88F7267C38D1648B7ED70F328D64EBD964E38296913F9E8E2E57C910A), [lock](https://explore.qore.network/tx/84BABA42B62513BEF17955E8252DFBFB3265C80DC502DC3C4095329DF2D5573A), [settle](https://explore.qore.network/tx/B699BA9E11C42BCE9CAC4B6CB4252E48EFEFB3F1FBE306E0639637FAF4DAAE09), [surrender](https://explore.qore.network/tx/DE7C578745C3A1F2EC6FA87AE7FDABF245837A0D5832FE6605F21EC56A747833)).
+run 1 ([issue](https://explore.qore.network/tx/81B5BD13EDA9439E30135B5E2FD8F9E5B8E0443F409EDB5E49057E2A8851AD15?network=testnet), [lock](https://explore.qore.network/tx/88897C054F7C68854F36446B4FADDA0BA87D76F93AFEB1E1E550895499E594A8?network=testnet), [settle](https://explore.qore.network/tx/21B7088E80FCF21C92F2B3790D06A1EADB5EE38097FA59010CDF8F5616F498C7?network=testnet), [surrender](https://explore.qore.network/tx/6C2F8984D07A9C5664756D08FB937B6B2F975F549A55A33341F30F2C896406A1?network=testnet)) and
+run 2 ([issue](https://explore.qore.network/tx/F69D43C88F7267C38D1648B7ED70F328D64EBD964E38296913F9E8E2E57C910A?network=testnet), [lock](https://explore.qore.network/tx/84BABA42B62513BEF17955E8252DFBFB3265C80DC502DC3C4095329DF2D5573A?network=testnet), [settle](https://explore.qore.network/tx/B699BA9E11C42BCE9CAC4B6CB4252E48EFEFB3F1FBE306E0639637FAF4DAAE09?network=testnet), [surrender](https://explore.qore.network/tx/DE7C578745C3A1F2EC6FA87AE7FDABF245837A0D5832FE6605F21EC56A747833?network=testnet)).
 
 ### Check it without our scripts
 
@@ -288,16 +286,16 @@ The first shipment with the title on the Native lane, run with `CARGODEED_MODE=h
 | Step | Result | Transaction |
 |---|---|---|
 | Store `cargodeed-registry` by governance | proposal #55 passed: validators rebuilt the source, matched the checksum and voted yes; stored as code 868 | |
-| Instantiate at the pre-computed address, controller = House, no admin | instantiated | [8D636329…](https://explore.qore.network/tx/8D636329EFDD418774088A9F17E5C4F76539807C61F08C88618918ECAA788028) |
+| Instantiate at the pre-computed address, controller = House, no admin | instantiated | [8D636329…](https://explore.qore.network/tx/8D636329EFDD418774088A9F17E5C4F76539807C61F08C88618918ECAA788028?network=testnet) |
 | Allowlist the registry for the bridge, pinned to code 868 | #56 and #57 closed without quorum; the QoreChain team resubmitted the change as #59, passed 30 Nov | proposal #59 |
-| Carrier issues deed #1; the registry records bill CDGH2611302017170 | issued on both lanes | [0x62cf1a42…](https://explore.qore.network/tx/0B5A26D111EA6D580861FBEC33067CFE53E40E05ABBD7D7D8DF05C6223F0E368) |
-| Buyer locks 250 fUSD | locked | [0x39fe485f…](https://explore.qore.network/tx/C03FB2D26F2C445AFD5474991E0F55E8189704ADBC315C09CE78B70989EA18F5) |
+| Carrier issues deed #1; the registry records bill CDGH2611302017170 | issued on both lanes | [0x62cf1a42…](https://explore.qore.network/tx/0B5A26D111EA6D580861FBEC33067CFE53E40E05ABBD7D7D8DF05C6223F0E368?network=testnet) |
+| Buyer locks 250 fUSD | locked | [0x39fe485f…](https://explore.qore.network/tx/C03FB2D26F2C445AFD5474991E0F55E8189704ADBC315C09CE78B70989EA18F5?network=testnet) |
 | The real carrier re-issues the same bill | refused by the Native registry: "bill of lading CDGH2611302017170 was already issued" | simulated |
 | A second live deed for the same container | refused by the Native registry: "container MSKU02017171 already carries a live deed" | simulated |
 | Eight other attacks (classical key, forged key, self-endorse, early surrender, early refund, JSON injection, carrier impersonation, a Native refusal) | all refused | simulated |
-| Exporter endorses: 250 fUSD paid and title moved on the Native registry, one tx | settled | [0x5bfccbd1…](https://explore.qore.network/tx/540BFAAA2DAC99D376284747A73CDECE92DE6A5638E54FDCFF548296FCE425C9) |
-| A mined transaction the Native registry refuses | reverted; deed count 1 to 1 on both lanes | [0xcc4b32ee…](https://explore.qore.network/tx/471C59E89DF675AC070E161B2123C2B21486377D6B781F983E57D59A9E8BCD79) |
-| Buyer surrenders; the registry marks the deed surrendered | surrendered on both lanes | [0x5e073d30…](https://explore.qore.network/tx/56552D8CFBCF8AC0097398B62189C8619FAD53716F6D1F7820E1E301FD5CAAD9) |
+| Exporter endorses: 250 fUSD paid and title moved on the Native registry, one tx | settled | [0x5bfccbd1…](https://explore.qore.network/tx/540BFAAA2DAC99D376284747A73CDECE92DE6A5638E54FDCFF548296FCE425C9?network=testnet) |
+| A mined transaction the Native registry refuses | reverted; deed count 1 to 1 on both lanes | [0xcc4b32ee…](https://explore.qore.network/tx/471C59E89DF675AC070E161B2123C2B21486377D6B781F983E57D59A9E8BCD79?network=testnet) |
+| Buyer surrenders; the registry marks the deed surrendered | surrendered on both lanes | [0x5e073d30…](https://explore.qore.network/tx/56552D8CFBCF8AC0097398B62189C8619FAD53716F6D1F7820E1E301FD5CAAD9?network=testnet) |
 
 The registry's own record, read with a `by_bl` query: deed 1, bill CDGH2611302017170, holder `0x56f2…7232` (the buyer), status `surrendered`.
 
@@ -386,6 +384,7 @@ To deploy your own copy: in `native/`, `pnpm propose-store`, wait for the vote, 
 | [`native/scripts/`](native/scripts) | Reproducible build, governance proposals, instantiate2 |
 | [`demo/`](demo) | Recipient cards, sealed documents (ciphertext only), proof logs |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Threats, defences and the checks for each |
+| [`docs/AUDIT.md`](docs/AUDIT.md) | The PQC precompile calls, what each protects, and their tests |
 | [`docs/cbom/`](docs/cbom) | QoreScan cryptographic inventory and FINMA mapping |
 | [`evm/scripts/verify.sh`](evm/scripts/verify.sh) | Independent checks with the `qore` CLI |
 
@@ -394,7 +393,7 @@ To deploy your own copy: in `native/`, `pnpm propose-store`, wait for the vote, 
 | Cross-VM requirement | Where |
 |---|---|
 | An EVM contract atomically calls an approved Native contract | `CargoDeedHouse.settle` → `_recordTransfer` → `_callNative` → `cargodeed-registry` `transfer`, likewise for `issue` and `surrender` |
-| Atomic execution shown on testnet | the cross-VM shipment above: issue, settle and surrender each write both lanes in one tx, and [a mined, reverted transaction](https://explore.qore.network/tx/471C59E89DF675AC070E161B2123C2B21486377D6B781F983E57D59A9E8BCD79) leaves both unchanged; the House tests where a Native refusal undoes issue, settle and surrender |
+| Atomic execution shown on testnet | the cross-VM shipment above: issue, settle and surrender each write both lanes in one tx, and [a mined, reverted transaction](https://explore.qore.network/tx/471C59E89DF675AC070E161B2123C2B21486377D6B781F983E57D59A9E8BCD79?network=testnet) leaves both unchanged; the House tests where a Native refusal undoes issue, settle and surrender |
 
 | Encrypted Apps requirement | Where |
 |---|---|

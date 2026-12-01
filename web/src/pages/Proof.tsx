@@ -132,7 +132,7 @@ export function Proof() {
                 ))}
               </div>
               <p className="muted" style={{ fontSize: 13.5, margin: 0 }}>
-                Attacks are eth_calls against the live contract: the same code path as a transaction, without paying gas to be refused. QoreChain's explorer opens on Mainnet by default: switch it to Testnet at the top to see the transactions.
+                Attacks are eth_calls against the live contract: the same code path as a transaction, without paying gas to be refused.
               </p>
             </div>
           </div>
