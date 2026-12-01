@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, ArrowUpRight, CircleAlert, CircleCheck, FileSearch, FileSignature, Inbox, Loader2, PackageCheck, RotateCcw, Search, ShieldCheck, Wallet } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { deedCount, findByBill, readDeed, type DeedEvent, type DeedView } from "../lib/chain";
 import type { SigCheck } from "../lib/pqcCheck";
+import type { AccountReport } from "../lib/qorex";
 import { CONTRACTS, REGISTRY, evmAddress, type ContractKey } from "../lib/config";
 import { ChainError, CopyText, ExtLink, Party, SealMark, Skeleton, StateMessage, TxLink, amount, short } from "../components/ui";
 
@@ -16,6 +17,96 @@ const EVENT_META: Record<DeedEvent["kind"], { icon: typeof Wallet; title: string
   Surrendered: { icon: PackageCheck, title: "Surrendered for the cargo" },
   Refunded: { icon: RotateCcw, title: "Payment refunded to the buyer" },
 };
+
+type QorexState =
+  | { state: "idle" }
+  | { state: "working" }
+  | { state: "missing" }
+  | { state: "outdated" }
+  | { state: "declined" }
+  | { state: "error"; message: string }
+  | { state: "done"; report: AccountReport };
+
+function QorexCheck() {
+  const [s, setS] = useState<QorexState>({ state: "idle" });
+  const connect = async () => {
+    setS({ state: "working" });
+    const lib = await import("../lib/qorex");
+    const available = lib.qorexAvailability();
+    if (available !== "ready") return setS({ state: available });
+    try {
+      setS({ state: "done", report: await lib.connectAndRead() });
+    } catch (err) {
+      const { isQorexRejection } = await import("@qorechain/wallet-adapter");
+      if (isQorexRejection(err) || /reject|denied|declin/i.test(String(err))) setS({ state: "declined" });
+      else setS({ state: "error", message: err instanceof Error ? err.message : String(err) });
+    }
+  };
+  return (
+    <div className="card card-pad qx">
+      <div className="qx-head">
+        <div>
+          <h3>Is your account post-quantum ready?</h3>
+          <p className="muted">
+            Connect the QoreX wallet to read your account's ML-DSA-87 key and any deeds you hold or issued. Read only: nothing is signed or sent.
+          </p>
+        </div>
+        <button className="btn btn-ghost" onClick={() => void connect()} disabled={s.state === "working"}>
+          {s.state === "working" ? <Loader2 className="spin" size={16} /> : <Wallet size={16} />} {s.state === "done" ? "Check again" : "Connect QoreX"}
+        </button>
+      </div>
+      <div aria-live="polite">
+        {s.state === "missing" ? <p className="qx-note">QoreX isn't installed in this browser. Install the QoreX extension, or open this page in the QoreX app.</p> : null}
+        {s.state === "outdated" ? <p className="qx-note">This QoreX build is too old to connect. Update the QoreX extension (0.3.5 or later) or the app (1.1.5 or later).</p> : null}
+        {s.state === "declined" ? <p className="qx-note">The connection was declined in QoreX. Nothing was shared.</p> : null}
+        {s.state === "error" ? (
+          <p className="qx-note bad">
+            QoreX couldn't connect: {s.message}. Make sure QoreX is on the qorechain-diana testnet.
+          </p>
+        ) : null}
+        {s.state === "done" ? (
+          <div className="qx-report">
+            <div className="qx-row">
+              <span className="muted">Account</span>
+              <CopyText text={s.report.address} label={short(s.report.address, 10, 6)} />
+            </div>
+            <div className="qx-row">
+              <span className="muted">ML-DSA-87 key</span>
+              {s.report.keyRegistered && s.report.keyProven ? (
+                <span className="sig-check ok" style={{ marginTop: 0 }}>
+                  <CircleCheck size={14} /> Registered on chain, possession proven ({s.report.keyBytes.toLocaleString("en-US")} bytes)
+                </span>
+              ) : s.report.keyRegistered ? (
+                <span className="sig-check warn" style={{ marginTop: 0 }}>
+                  <CircleAlert size={14} /> Registered, possession not proven yet
+                </span>
+              ) : (
+                <span className="sig-check warn" style={{ marginTop: 0 }}>
+                  <CircleAlert size={14} /> Not on chain yet. QoreX registers it with your account's first transaction.
+                </span>
+              )}
+            </div>
+            <div className="qx-row">
+              <span className="muted">Deeds</span>
+              {s.report.deeds.length ? (
+                <span className="qx-deeds">
+                  {s.report.deeds.map((d) => (
+                    <Link key={`${d.key}-${d.id}`} className="link" to={`/explorer?c=${d.key}&id=${d.id}`}>
+                      #{d.id} on {CONTRACTS[d.key].short}, {d.role}
+                      {d.surrendered ? ", surrendered" : ""}
+                    </Link>
+                  ))}
+                </span>
+              ) : (
+                <span>None yet. A carrier issues a deed to an account like this one.</span>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 const SIGNED: DeedEvent["kind"][] = ["Issued", "Settled", "Surrendered"];
 
@@ -363,6 +454,8 @@ export function Explorer() {
             )}
           </div>
         ) : null}
+
+        <QorexCheck />
 
         <h3 style={{ margin: "8px 0 14px" }}>Latest deeds</h3>
         <RecentDeeds contract={contract} onPick={(d) => pick(contract, d)} />

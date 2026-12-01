@@ -2253,3 +2253,62 @@ main:focus {
   flex-shrink: 0;
   margin-top: 3px;
 }
+
+/* QoreX account check */
+
+.qx {
+  margin-bottom: 28px;
+}
+
+.qx-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.qx-head p {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  max-width: 720px;
+}
+
+.qx-note {
+  margin: 14px 0 0;
+  font-size: 14.5px;
+  color: var(--color-slate);
+}
+
+.qx-note.bad {
+  color: #b42318;
+}
+
+.qx-report {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-mist);
+  font-size: 14.5px;
+}
+
+.qx-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.qx-deeds {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 760px) {
+  .qx-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
