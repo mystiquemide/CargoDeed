@@ -15,7 +15,7 @@ CargoDeed is a post-quantum electronic bill of lading on [QoreChain](https://www
 
 Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). [Project page](https://build.qorechain.io/p/cargodeed). Live on the `qorechain-diana` testnet.
 
-**[Watch the demo film (2:47)](https://youtu.be/zOxXWlevc30)**
+**[Watch the demo film](https://youtu.be/UQdnLj0ofdk)**
 
 - [Try it in 30 seconds](#try-it-in-30-seconds)
 - [The app](#the-app)
@@ -58,7 +58,7 @@ It returns the deed as the registry stores it: the buyer as holder, status `surr
 
 Earlier versions, kept for their proof runs: `CargoDeedLedger` v1 settling in QOR, [`0x817a3D3b…`](https://explore.qore.network/address/0x817a3D3b3F8b3B07fbC9240c7fD717666879a2C2?network=testnet).
 
-Web app: [cargodeed.midelabs.xyz](https://cargodeed.midelabs.xyz) (deed explorer, document verifier, proof runs). Video: [youtu.be/zOxXWlevc30](https://youtu.be/zOxXWlevc30)
+Web app: [cargodeed.midelabs.xyz](https://cargodeed.midelabs.xyz) (deed explorer, document verifier, proof runs). Video: [youtu.be/UQdnLj0ofdk](https://youtu.be/UQdnLj0ofdk)
 
 ## The app
 
