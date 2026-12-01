@@ -14,6 +14,8 @@ CargoDeed is a post-quantum electronic bill of lading on [QoreChain](https://www
 
 Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Live on the `qorechain-diana` testnet.
 
+**[Watch the demo film (2:47)](https://youtu.be/zOxXWlevc30)**
+
 - [The app](#the-app)
 - [The problem](#the-problem)
 - [What CargoDeed does](#what-cargodeed-does)
@@ -40,7 +42,7 @@ Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Liv
 
 Earlier versions, kept for their proof runs: `CargoDeedLedger` v1 settling in QOR, [`0x817a3D3b…`](https://explore.qore.network/address/0x817a3D3b3F8b3B07fbC9240c7fD717666879a2C2?network=testnet).
 
-Web app: [cargodeed.midelabs.xyz](https://cargodeed.midelabs.xyz) (deed explorer, document verifier, proof runs). Video: _added at submission_
+Web app: [cargodeed.midelabs.xyz](https://cargodeed.midelabs.xyz) (deed explorer, document verifier, proof runs). Video: [youtu.be/zOxXWlevc30](https://youtu.be/zOxXWlevc30)
 
 Explorer links point to QoreChain's explorer, which opens on Mainnet by default. Switch it to Testnet at the top of the page to see these transactions. EVM transactions are linked by the Cosmos transaction that carries them.
 

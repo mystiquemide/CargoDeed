@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { NETWORK, REPO } from "../lib/config";
+import { FILM, NETWORK, REPO } from "../lib/config";
 
 const ext = { target: "_blank", rel: "noreferrer" };
 
@@ -21,6 +21,9 @@ export function Footer() {
             <Link to="/explorer">Deed explorer</Link>
             <Link to="/verify">Verify documents</Link>
             <Link to="/proof">Proof on testnet</Link>
+            <a href={FILM} {...ext}>
+              Demo film
+            </a>
           </div>
           <div>
             <b>Build</b>

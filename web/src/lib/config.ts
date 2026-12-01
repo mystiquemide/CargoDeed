@@ -10,6 +10,7 @@ export const NETWORK = {
 };
 
 export const REPO = "https://github.com/mystiquemide/CargoDeed";
+export const FILM = "https://youtu.be/zOxXWlevc30";
 
 export type ContractKey = "ledger" | "ledgerQor" | "house";
 

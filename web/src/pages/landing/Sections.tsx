@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { deedCount } from "../../lib/chain";
-import { CONTRACTS, REGISTRY, REPO } from "../../lib/config";
+import { CONTRACTS, FILM, REGISTRY, REPO } from "../../lib/config";
 import { ATTACK_LABELS, RUNS, shortReason, type ProofStep } from "../../lib/proofs";
 import { Reveal, TxLink, short } from "../../components/ui";
 import { CopyCommand } from "./Hero";
@@ -525,6 +525,9 @@ export function ClosingCta() {
               Explore live deeds <ArrowRight size={16} />
             </Link>
             <CopyCommand />
+            <a className="btn btn-ghost" href={FILM} target="_blank" rel="noreferrer">
+              Watch the film <ArrowUpRight size={16} />
+            </a>
           </div>
         </Reveal>
       </div>
