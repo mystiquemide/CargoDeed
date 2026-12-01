@@ -377,6 +377,12 @@ section {
   flex-shrink: 0;
 }
 
+.stack {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
 /* deed card */
 
 .deed {

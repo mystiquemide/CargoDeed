@@ -37,7 +37,7 @@ Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). [Pr
 
 No install, no wallet:
 
-1. Open the cross-VM deed on the live site: [deed #1 on CargoDeedHouse](https://cargodeed.midelabs.xyz/explorer?c=house&id=1). Its title, holder and history are read from the testnet as the page loads. Press **Check the signatures in your browser**: each ML-DSA-87 signature is verified on your machine with `@qorechain/pqc`, against the signer's key on chain.
+1. Open the cross-VM deed on the live site: [deed #1 on CargoDeedHouse](https://cargodeed.midelabs.xyz/explorer?c=house&id=1). Its title, holder and history are read from the testnet as the page loads. Press **Check the signatures in your browser**: each ML-DSA-87 signature is verified on your machine with `@qorechain/pqc`, against the signer's key on chain. Then press **Forge a bill as the carrier**: your browser makes a new ML-DSA-87 key, signs a fake bill in the carrier's name and asks the live contract to issue it as a read-only call, and the contract refuses it with `BadPqcSignature`.
 2. Download [its sealed documents](https://github.com/mystiquemide/CargoDeed/raw/main/demo/documents/CDGH2611302017170.qoreseal) and drop the file on [Verify documents](https://cargodeed.midelabs.xyz/verify). Your browser hashes it and finds the deed that carries it.
 3. Ask the Native registry yourself:
 
