@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { deedCount } from "../../lib/chain";
-import { CONTRACTS, FILM, REGISTRY, REPO } from "../../lib/config";
+import { CONTRACTS, FEST, FILM, REGISTRY, REPO } from "../../lib/config";
 import { ATTACK_LABELS, RUNS, shortReason, type ProofStep } from "../../lib/proofs";
 import { Reveal, TxLink, short } from "../../components/ui";
 import { CopyCommand } from "./Hero";
@@ -519,7 +519,13 @@ export function ClosingCta() {
       <div className="wrap">
         <Reveal>
           <h2>Check every claim on chain</h2>
-          <p>Open source, Apache-2.0. Contracts, tests, threat model and proof logs are all in the repository.</p>
+          <p>
+            Open source, Apache-2.0. Contracts, tests, threat model and proof logs are all in the repository. If it earns it,{" "}
+            <a href={FEST} target="_blank" rel="noreferrer">
+              like CargoDeed on Build Before Q-Day
+            </a>
+            .
+          </p>
           <div className="lp-cta">
             <Link to="/explorer" className="btn btn-primary">
               Explore live deeds <ArrowRight size={16} />

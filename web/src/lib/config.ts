@@ -11,6 +11,7 @@ export const NETWORK = {
 
 export const REPO = "https://github.com/mystiquemide/CargoDeed";
 export const FILM = "https://youtu.be/zOxXWlevc30";
+export const FEST = "https://build.qorechain.io/p/cargodeed";
 
 export type ContractKey = "ledger" | "ledgerQor" | "house";
 

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FILM, NETWORK, REPO } from "../lib/config";
+import { FEST, FILM, NETWORK, REPO } from "../lib/config";
 
 const ext = { target: "_blank", rel: "noreferrer" };
 
@@ -35,6 +35,9 @@ export function Footer() {
             </a>
             <a href={`${REPO}/blob/main/AI_USAGE.md`} {...ext}>
               How it was built
+            </a>
+            <a href={FEST} {...ext}>
+              Build Before Q-Day entry
             </a>
           </div>
           <div>

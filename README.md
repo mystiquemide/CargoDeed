@@ -9,10 +9,11 @@ Own the cargo. Pay and transfer in one transaction.
 ![tests](https://img.shields.io/badge/tests-142%20passing-2ea44f)
 ![network](https://img.shields.io/badge/QoreChain-diana%20testnet-6b46c1)
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
+[![Built on QoreChain](https://build.qorechain.io/badge/cargodeed.svg)](https://build.qorechain.io/p/cargodeed)
 
 CargoDeed is a post-quantum electronic bill of lading on [QoreChain](https://www.qorechain.io). Each shipment gets one deed: the title to the cargo. Only an ML-DSA-87 signature can issue, transfer or surrender it, and the buyer's stablecoin payment and the title move in the same transaction, so nobody ever holds the money without the title or the title without the money.
 
-Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Live on the `qorechain-diana` testnet.
+Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). [Project page](https://build.qorechain.io/p/cargodeed). Live on the `qorechain-diana` testnet.
 
 **[Watch the demo film (2:47)](https://youtu.be/zOxXWlevc30)**
 
