@@ -299,6 +299,10 @@ The first shipment with the title on the Native lane, run with `CARGODEED_MODE=h
 
 The registry's own record, read with a `by_bl` query: deed 1, bill CDGH2611302017170, holder `0x56f2…7232` (the buyer), status `surrendered`.
 
+The QoreChain team confirmed the run in the builders' ticket channel. The same thread fixed two explorer bugs we reported while building: `?network=testnet` links now open the testnet for first-time visitors, and `/tx/0x…` finds EVM transactions directly.
+
+<img src="docs/screens/qorechain-team-reply.jpg" alt="QoreChain team reply confirming CargoDeed's cross-VM shipment and two explorer fixes" width="480">
+
 ## Tests
 
 142 tests, all passing in CI. The shared core suite and each contract's own suite run twice, once settling in QOR and once in an ERC-20 stablecoin. The EVM suites run against fake PQC precompiles and a fake bridge, because Foundry's local EVM has neither; real ML-DSA-87 signatures against the real precompiles are covered by `pnpm deed selftest` and the end-to-end run above.
