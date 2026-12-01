@@ -207,7 +207,7 @@ Native code on QoreChain can only be stored by governance, and `MsgStoreCode` si
 | `@qorechain/sdk` | Unified accounts, key registration, windows, proposals, ML-DSA-87 signing | everywhere |
 | `@qorechain/qoresign` | The eth_secp256k1 classical key for recipient cards | `pnpm deed setup` |
 | `@qorechain/pqc` | The deed explorer re-checks every issue, endorse and surrender signature in the visitor's browser: the signature from the transaction's call data, the message the contract signed (read at the block before), the signer's key from `pqcKeyStatus` | [`web/src/lib/pqcCheck.ts`](web/src/lib/pqcCheck.ts) |
-| `create-qorechain-dapp` | Scaffolded the Foundry and CosmWasm projects | `evm/`, `native/` |
+| `create-qorechain-dapp` | Scaffolded both lanes: `npx create-qorechain-dapp evm --template foundry` and `npx create-qorechain-dapp native --template cosmwasm`. The template's EVM window helper (`evm/scripts/window.ts`), build script and project layout are kept as generated | `evm/`, `native/` |
 | `@qorechain/wallet-adapter` (QoreX) | The deed explorer's read-only account check: connects QoreX, reads the account's ML-DSA-87 key status from `pqcKeyStatus` and lists the deeds it holds or issued. It never asks the wallet to sign | [`web/src/lib/qorex.ts`](web/src/lib/qorex.ts) |
 | Fest stablecoin fUSD and the ERC-20 module | Settlement currency; the faucet's bank coins are converted to the ERC-20 form with `MsgConvertCoin` before the buyer approves and locks | [`CargoDeedCore`](evm/src/CargoDeedCore.sol) `payToken`, `ensureErc20` in [`cargodeed.ts`](evm/scripts/cargodeed.ts) |
 | QoreScan | CycloneDX 1.6 cryptographic inventory (CBOM) of the contracts and every party's keys, mapped to FINMA Guidance 05/2026 | [`docs/cbom/`](docs/cbom), `pnpm cbom` |
