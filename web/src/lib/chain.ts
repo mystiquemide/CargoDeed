@@ -145,6 +145,14 @@ export async function findByDocsHash(hash: string): Promise<{ key: ContractKey; 
       if (r.docsHash.slice(2).toLowerCase() === want) hits.push({ key, id: i + 1, bill: r.blNumber });
     });
   }
+  // Cross-VM deeds keep their record on the Native registry.
+  const houseCount = await deedCount("house");
+  const native = await Promise.all(
+    Array.from({ length: houseCount }, (_, i) => nativeQuery<{ bl_number: string; docs_hash: string }>({ deed: { id: i + 1 } })),
+  );
+  native.forEach((d, i) => {
+    if (d && d.docs_hash.toLowerCase().replace(/^0x/, "") === want) hits.push({ key: "house", id: i + 1, bill: d.bl_number });
+  });
   return hits;
 }
 

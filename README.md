@@ -16,6 +16,7 @@ Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Liv
 
 **[Watch the demo film (2:47)](https://youtu.be/zOxXWlevc30)**
 
+- [Try it in 30 seconds](#try-it-in-30-seconds)
 - [The app](#the-app)
 - [The problem](#the-problem)
 - [What CargoDeed does](#what-cargodeed-does)
@@ -30,6 +31,20 @@ Built for [Build Before Q-Day](https://build.qorechain.io) (Cross-VM track). Liv
 - [Why this can be a business](#why-this-can-be-a-business)
 - [Limitations](#limitations)
 - [Credits](#credits)
+
+## Try it in 30 seconds
+
+No install, no wallet:
+
+1. Open the cross-VM deed on the live site: [deed #1 on CargoDeedHouse](https://cargodeed.midelabs.xyz/explorer?c=house&id=1). Its title, holder and history are read from the testnet as the page loads.
+2. Download [its sealed documents](https://github.com/mystiquemide/CargoDeed/raw/main/demo/documents/CDGH2611302017170.qoreseal) and drop the file on [Verify documents](https://cargodeed.midelabs.xyz/verify). Your browser hashes it and finds the deed that carries it.
+3. Ask the Native registry yourself:
+
+```sh
+curl -s "https://api-testnet.qore.host/cosmwasm/wasm/v1/contract/qor1l0uehljc7y0eg68s34nx4n350kqz69x8pj88c05lt2qrgqymqdusgwp8z0/smart/$(printf '{"by_bl":{"bl_number":"CDGH2611302017170"}}' | base64 | tr -d '\n')"
+```
+
+It returns the deed as the registry stores it: the buyer as holder, status `surrendered`, and the paid transfer of 250 fUSD in its history.
 
 ## Deployments (testnet `qorechain-diana`, EVM chain id 9800)
 
