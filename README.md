@@ -421,7 +421,7 @@ To deploy your own copy: in `native/`, `pnpm propose-store`, wait for the vote, 
 - **A signature isn't an inspection.** CargoDeed proves who issued and who holds a deed. It can't prove what's inside the container.
 - **Legal status.** An electronic bill of lading is a title document only where the law recognises it (UNCITRAL MLETR, the UK Electronic Trade Documents Act 2023).
 - **Public metadata.** Holders, bill numbers and prices are visible on chain. The commercial documents are the confidential part.
-- **One open issue.** A stranger can freeze a live deed by locking a zero-price offer and never refunding it. On the testnet it could only hit `CargoDeedLedger` deed #1, the one deed still live. The cause and the fix are in [THREAT_MODEL.md](docs/THREAT_MODEL.md#known-issue) (T19).
+- **One open issue.** A stranger can freeze a live deed by locking a zero-price offer and never refunding it. It can't be used on the testnet deployment, where every deed is surrendered. The cause and the fix are in [THREAT_MODEL.md](docs/THREAT_MODEL.md#known-issue) (T19).
 
 ## Credits
 

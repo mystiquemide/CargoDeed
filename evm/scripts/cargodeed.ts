@@ -576,11 +576,11 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
     proof("payout", { to: "exporter", amount: (after - before).toString(), currency: cur.symbol });
   },
 
-  /** The buyer surrenders the deed to collect the cargo. */
-  async surrender(id = "1") {
-    const [buyer, relayer] = await Promise.all([party("buyer"), party("relayer")]);
+  /** The holder (the buyer by default) surrenders the deed to collect the cargo. */
+  async surrender(id = "1", who = "buyer") {
+    const [holder, relayer] = await Promise.all([party(who as PartyName), party("relayer")]);
     const message = await pub.readContract({ address: target(), abi: ABI, functionName: "surrenderMessage", args: [BigInt(id)] });
-    const sig = pqcSign(buyer.acc.pqc.secretKey, Buffer.from(message.slice(2), "hex"));
+    const sig = pqcSign(holder.acc.pqc.secretKey, Buffer.from(message.slice(2), "hex"));
     await ensureWindow(relayer);
     const h = await send(relayer, "surrender", [BigInt(id), toHex(sig)]);
     console.log(c.g(`deed #${id} surrendered`) + `: the cargo is released and the deed can never move again  ${tx(h)}`);
@@ -769,7 +769,7 @@ const commands: Record<string, (...a: string[]) => Promise<void>> = {
   atomicity              a real tx where the Native side refuses: nothing changes anywhere
   open [bl] [who]        open the sealed documents and check them against the deed
   tamper [bl]            flip one bit: refused
-  surrender [id]         buyer surrenders the deed for the cargo
+  surrender [id] [who]   the holder (buyer by default) surrenders the deed
   status [id]            the deed on both lanes`);
   },
 };
