@@ -42,6 +42,12 @@ CargoDeed protects one asset: the title to a shipment. Whoever holds the deed ow
 | T17 | The buyer's money is stuck if the holder never endorses | `refund` after `OFFER_TTL` (1 day). The buyer can't pull the money back while the holder may be signing. | `refund` | `test_RefundOnlyAfterExpiryAndOnlyToTheBuyer`, `pnpm deed attacks` (5) |
 | T18 | A lock that doesn't actually pay | The price is pulled with `transferFrom` (fUSD) or must equal the QOR sent; a token call must succeed and return true, and QOR sent with a token lock is refused | `CargoDeedCore.lock`, `_tokenCall` | `test_LockNeedsTheExactPayment`, `testFuzz_SettleConservesValue` in both currencies |
 
+## Known issue
+
+| # | Threat | Status |
+|---|---|---|
+| T19 | A stranger freezes a live deed by locking a zero-price offer and never refunding it | Open in the deployed contracts. `lock` and `surrender` treat any offer as live, even an expired one, and only the offer's buyer can call `refund`. So the holder can't surrender and nobody else can buy, while the attacker pays only gas. On the testnet it could only hit `CargoDeedLedger` deed #1, the one deed still live there; every other deed is surrendered, and only the carrier's ML-DSA-87 key can issue a new one. It locks no one's money, but it would leave that deed stuck. The fix for the next deployment: in `lock` and `surrender`, refund an expired offer to its buyer and clear it before going on, and refuse a zero price. Found in an external review on 1 December 2026. The House can't be redeployed before the deadline, because a new address needs a new bridge allowlist proposal. |
+
 ## Out of scope
 
 - **Physical fraud.** Wrong goods in the container, or a carrier that colludes with the shipper. A post-quantum signature proves who said something, not that it's true.

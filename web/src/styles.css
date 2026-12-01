@@ -350,7 +350,7 @@ section {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
 
@@ -385,11 +385,16 @@ section {
 
 .deed-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 16px 24px;
   border-bottom: 1px solid #e2e8f0;
+}
+
+.deed-top > .link {
+  white-space: nowrap;
 }
 
 .deed-title {
@@ -423,6 +428,7 @@ section {
 
 .deed-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 13px 24px;
@@ -925,7 +931,7 @@ footer {
 @media (max-width: 1000px) {
   .hero-grid,
   .grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .grid-3,
   .tech {
@@ -2069,6 +2075,11 @@ footer {
   font-size: 14px;
   color: var(--color-graphite);
   overflow-wrap: anywhere;
+}
+
+.bl-grid dd.mono {
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .bl-grid dd .link {
