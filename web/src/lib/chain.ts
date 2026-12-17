@@ -8,7 +8,7 @@ export const diana = defineChain({
   rpcUrls: { default: { http: [NETWORK.evmRpc] } },
 });
 
-export const client = createPublicClient({ chain: diana, transport: http(NETWORK.evmRpc, { batch: true }) });
+export const client = createPublicClient({ chain: diana, transport: http(NETWORK.evmRpc, { batch: { batchSize: 50 } }) });
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 
